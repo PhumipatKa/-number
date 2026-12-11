@@ -21,8 +21,14 @@ button.sec,label.btn{background:#3a2f2a;color:#eee}button.on{outline:2px solid v
 .row{display:flex;gap:8px}.row>*{flex:1}
 .big{display:flex;align-items:center;gap:14px;margin:4px 0 10px}
 .sw{width:56px;height:56px;border-radius:12px;border:2px solid #fff3;flex:none}
-.big b{font-size:40px;line-height:1}
+.big b{font-size:34px;line-height:1}
 .big small{display:block;font-size:12px;color:var(--muted);margin-top:4px}
+.map{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px}
+.map div{height:46px;border-radius:12px;background:#0004;border:2px solid var(--line);display:grid;place-items:center;font-size:13px;color:var(--muted);transition:background .08s}
+.map div.hit{background:var(--green);border-color:var(--green);color:#062;font-weight:800;font-size:16px}
+.map div.maybe{background:#ffd84a;border-color:#ffd84a;color:#530;font-weight:800}
+.modes{display:flex;gap:6px;margin-bottom:8px}
+.modes button{padding:8px 6px;font-size:13px}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .chips button{width:auto;padding:6px 10px;font-size:13px;background:#0004;border:1px solid var(--line);display:flex;align-items:center;gap:6px}
 .chips i{width:12px;height:12px;border-radius:3px;display:inline-block}
@@ -41,52 +47,65 @@ ol{margin:6px 0 0;padding-left:18px;color:var(--muted);font-size:13px;line-heigh
   <aside>
     <div class="panel">
       <h1>🎨 Color Quiz Helper</h1>
-      <p>อ่าน<b>สีของตัวหนังสือ</b>บนป้าย (ไม่ใช่คำที่เขียน) แล้วพูดชื่อสีออกเสียงทันที</p>
+      <p>อ่าน<b>สีของตัวหนังสือ</b>บนป้าย แล้วบอกว่าต้องกดปุ่มตำแหน่งไหน</p>
     </div>
     <div class="panel">
       <div class="row"><button id="share">🖥️ แชร์หน้าจอ</button><label class="btn">🖼️ ทดสอบด้วยรูป<input id="file" type="file" accept="image/*" hidden></label></div>
     </div>
     <div class="panel">
+      <div class="map" id="map"></div>
       <div class="big"><div class="sw" id="sw"></div><div><b id="inkName">-</b><small id="inkInfo"></small></div></div>
-      <button class="sec" id="speak">🔊 เสียง: เปิด</button>
-      <label class="rate">ความเร็วเสียง <input type="range" id="rate" min="1" max="2.5" step="0.1"> <span id="rateVal"></span></label>
+      <button class="sec" id="wrong" style="margin-bottom:10px">❌ ข้อนี้บอกตำแหน่งผิด (อ่านปุ่มใหม่)</button>
+      <h2>บอกผลแบบ</h2>
+      <div class="modes" id="modes">
+        <button class="sec" data-m="pos">🗣️ ตำแหน่ง</button>
+        <button class="sec" data-m="color">🗣️ สี</button>
+        <button class="sec" data-m="tone">🎧 บี๊ป</button>
+        <button class="sec" data-m="off">🔇 ปิด</button>
+      </div>
+      <p id="modeHelp"></p>
+      <label class="rate">ความเร็วเสียงพูด <input type="range" id="rate" min="1" max="2.5" step="0.1"> <span id="rateVal"></span></label>
       <div class="status" id="status">ยังไม่ได้เริ่ม</div>
     </div>
     <div class="panel">
-      <h2>สอนสี (ถ้าพูดผิด กดสีที่ถูกของข้อนี้)</h2>
+      <h2>สอนสี (ถ้าบอกผิด กดสีที่ถูกของข้อนี้)</h2>
       <div class="chips" id="chips"></div>
       <div class="row" style="margin-top:8px"><button class="sec" id="resetLearn">ล้างสิ่งที่สอนไว้</button></div>
     </div>
     <div class="panel">
-      <h2>ตำแหน่งป้าย</h2>
-      <div class="row"><button class="sec" id="setCard">ตั้งกรอบป้าย (ลากบนภาพ)</button><button class="sec" id="resetCfg">รีเซ็ต</button></div>
+      <h2>ตำแหน่ง (ลากบนภาพ)</h2>
+      <div class="row"><button class="sec" id="setCard">ตั้งกรอบป้าย</button><button class="sec" id="setBtns">ตั้งกรอบปุ่ม</button></div>
+      <div class="row" style="margin-top:8px"><button class="sec" id="resetCfg">รีเซ็ตกรอบ</button></div>
       <ol>
         <li>สะท้อนจอโทรศัพท์ขึ้นคอม (เช่น scrcpy, AirPlay, Phone Link)</li>
         <li>กด “แชร์หน้าจอ” แล้วเลือกหน้าต่างนั้น</li>
-        <li>ถ้ากรอบเส้นประสีเหลืองไม่ตรง กด “ตั้งกรอบป้าย” แล้วลากครอบตัวหนังสือบนป้าย (อยู่ในป้ายสีครีม ไม่โดนมือหรือตัวหมี)</li>
+        <li>เส้นประสีเหลือง = กรอบป้าย (ครอบตัวหนังสือ ไม่โดนมือ/ตัวหมี), เส้นขาว = ปุ่ม 6 ช่อง ถ้าไม่ตรงให้ลากตั้งใหม่</li>
+        <li>ข้อแรกๆ ต้องรออ่านปุ่มสักครู่ เมื่อเว็บจำรูปตัวอักษรของปุ่มได้แล้วจะบอกทันที</li>
       </ol>
     </div>
   </aside>
 </div>
 
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 <script>
 (() => {
 'use strict';
 const $ = s => document.querySelector(s);
 const view = $('#view'), vctx = view.getContext('2d');
-const work = document.createElement('canvas'), wctx = work.getContext('2d', {willReadFrequently: true});
+const work = document.createElement('canvas'), wctx = work.getContext('2d', {willReadFrequently: true});    // card crop
+const bwork = document.createElement('canvas'), bctx = bwork.getContext('2d', {willReadFrequently: true}); // buttons crop
 const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
 const store = (k, v) => localStorage.setItem(k, JSON.stringify(v));
 const setStatus = t => $('#status').textContent = t;
-let ink = null, inkHist = [], spoken = null, cardSig = null;
+let ink = null, inkHist = [], spoken = null, cardSig = null, colorAt = 0, answerIdx = -1, answerSure = false;
 
 // ---------- Config ----------
-// Default card region as a fraction of the shared frame, measured from sample screenshots.
-const DEFAULT_CARD = {x: .22, y: .535, w: .55, h: .10};
-let card = load('cqh-card', null) || (load('cqh-cfg', {}).card) || DEFAULT_CARD;
-const saveCard = () => store('cqh-card', card);
-$('#resetCfg').onclick = () => { card = DEFAULT_CARD; saveCard(); resetInk(); };
-function resetInk() { inkHist = []; spoken = null; ink = null; cardSig = null; }
+// Default regions as fractions of the shared frame, measured from sample screenshots.
+const DEFAULT_CARD = {x: .22, y: .535, w: .55, h: .10}, DEFAULT_BTNS = {x: .05, y: .74, w: .91, h: .225};
+const ROWS = 3, COLS = 2, ROW_WORD = ['บน', 'กลาง', 'ล่าง'], COL_WORD = ['ซ้าย', 'ขวา'];
+let card = load('cqh-card', null) || DEFAULT_CARD, btns = load('cqh-btns', null) || DEFAULT_BTNS;
+$('#resetCfg').onclick = () => { card = DEFAULT_CARD; btns = DEFAULT_BTNS; store('cqh-card', card); store('cqh-btns', btns); resetInk(); cells = []; };
+function resetInk() { inkHist = []; spoken = null; ink = null; cardSig = null; colorAt = 0; answerIdx = -1; }
 
 // ---------- Colour science ----------
 const PALETTE = {
@@ -203,83 +222,361 @@ function detectInk(img) {
   return {lab: lab.map(v => v / use.length), rgb: rgb.map(v => Math.round(v / use.length)), share: use.length / pts.length};
 }
 
-// ---------- Speech ----------
-let speakOn = load('cqh-speak', true), rate = load('cqh-rate', 2), thaiVoice = null;
-function pickVoice() {
-  const vs = speechSynthesis.getVoices().filter(v => /^th/i.test(v.lang));
-  thaiVoice = vs.find(v => v.localService) || vs[0] || null;   // local voices start speaking faster
-}
-if ('speechSynthesis' in window) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
-function speak(text) {
-  if (!speakOn || !('speechSynthesis' in window)) return;
-  speechSynthesis.cancel();
-  const u = new SpeechSynthesisUtterance(text);
-  u.lang = 'th-TH'; if (thaiVoice) u.voice = thaiVoice;
-  u.rate = rate;
-  speechSynthesis.speak(u);
-}
-function renderSpeak() {
-  $('#speak').textContent = speakOn ? '🔊 เสียง: เปิด' : '🔇 เสียง: ปิด';
-  $('#speak').classList.toggle('on', speakOn);
-  $('#rate').value = rate; $('#rateVal').textContent = rate.toFixed(1) + 'x';
-}
-$('#speak').onclick = () => {
-  speakOn = !speakOn; store('cqh-speak', speakOn); renderSpeak();
-  if (speakOn) speak(spoken || 'เปิดเสียง'); else speechSynthesis.cancel();
-};
-$('#rate').oninput = e => { rate = +e.target.value; store('cqh-rate', rate); renderSpeak(); };
-$('#rate').onchange = () => speak(spoken || 'ชมพู');
-renderSpeak();
 
-// ---------- Analysis loop ----------
-// Only the card region is copied out of each frame, which keeps every tick cheap.
+// ---------- Button label matching ----------
+const normThai = s => { const t = (s || '').replace(/ํา/g, 'ำ').replace(/[^฀-๿]/g, ''); const i = t.lastIndexOf('สี'); return i >= 0 ? t.slice(i + 2) : t; };
+// Letters Tesseract commonly confuses in this font cost half an edit.
+const LOOKALIKE = new Set(['ดล', 'ดค', 'ลค', 'ขย', 'ขช', 'พต', 'พฟ', 'ตฟ', 'พผ', 'มน', 'งจ', 'ิ้', 'ิี', '่้']);
+const subCost = (x, y) => x === y ? 0 : (LOOKALIKE.has(x + y) || LOOKALIKE.has(y + x) ? .5 : 1);
+function lev(a, b) {
+  const m = a.length, n = b.length, d = Array.from({length: m+1}, (_, i) => [i]);
+  for (let j = 1; j <= n; j++) d[0][j] = j;
+  for (let i = 1; i <= m; i++) for (let j = 1; j <= n; j++)
+    d[i][j] = Math.min(d[i-1][j] + 1, d[i][j-1] + 1, d[i-1][j-1] + subCost(a[i-1], b[j-1]));
+  return d[m][n];
+}
+// OCR often loses the small circle of ำ (reads it as า), so compare with ำ folded to า.
+const fold = s => s.replace(/ำ/g, 'า');
+const nameDist = (raw, name) => { const t = fold(normThai(raw)), n = fold(name); return t ? lev(t, n) / Math.max(t.length, n.length) : 1; };
+function matchName(raw) {
+  let best = null, bd = 1;
+  for (const n of NAMES) { const d = nameDist(raw, n); if (d < bd) { bd = d; best = n; } }
+  return {name: bd <= .5 ? best : null, dist: bd};
+}
+
+// ---------- Button image → text mask ----------
+// Bounding box of the label's main text line in a binary mask. Thai vowel/tone marks sit a few
+// pixels above/below the line and are kept; stray bright bits from the button border are dropped.
+function textBox(mask, W, H) {
+  const rows = new Array(H).fill(0);
+  for (let p = 0; p < mask.length; p++) if (mask[p]) rows[p / W | 0]++;
+  // Group rows into bands split by empty gaps; the text is the band with the most pixels.
+  const gapMax = Math.max(3, Math.round(H * .07)), bands = [];
+  let band = null, rgap = 0;
+  for (let y = 0; y < H; y++) {
+    if (rows[y] > 1) { if (band && rgap <= gapMax) { band.y1 = y; band.n += rows[y]; } else { band = {y0: y, y1: y, n: rows[y]}; bands.push(band); } rgap = 0; }
+    else rgap++;
+  }
+  const main = bands.sort((a, b) => b.n - a.n)[0];
+  if (!main || main.n < 30) return null;
+  const y0 = main.y0, y1 = main.y1, bandH = y1 - y0 + 1;
+  // Columns inside the band: merge segments separated by small gaps, keep the heaviest group.
+  const cols = new Array(W).fill(0);
+  for (let y = y0; y <= y1; y++) for (let x = 0; x < W; x++) cols[x] += mask[y*W + x];
+  const segs = []; let cur = null, gap = 0;
+  for (let x = 0; x < W; x++) {
+    if (cols[x]) { if (cur && gap <= bandH * .8) { cur.x1 = x; cur.n += cols[x]; } else { cur = {x0: x, x1: x, n: cols[x]}; segs.push(cur); } gap = 0; }
+    else gap++;
+  }
+  const best = segs.sort((a, b) => b.n - a.n)[0];
+  if (!best || best.n < 30) return null;
+  return [best.x0, y0, best.x1, y1];
+}
+// White text vs orange button: the darkest channel separates them (orange has almost no blue).
+// Otsu picks the cut per cell, so dim/compressed screen shares still work.
+function textMask(d, W, H) {
+  const v = new Uint8Array(W * H), hist = new Array(256).fill(0);
+  for (let i = 0, p = 0; i < d.length; i += 4, p++) { v[p] = Math.min(d[i], d[i+1], d[i+2]); hist[v[p]]++; }
+  let sum = 0; for (let i = 0; i < 256; i++) sum += i * hist[i];
+  let sB = 0, wB = 0, best = 0, t = 128;
+  for (let i = 0; i < 256; i++) {
+    wB += hist[i]; if (!wB) continue;
+    const wF = v.length - wB; if (!wF) break;
+    sB += i * hist[i];
+    const between = wB * wF * Math.pow(sB / wB - (sum - sB) / wF, 2);
+    if (between > best) { best = between; t = i; }
+  }
+  t = Math.max(t, 110);
+  const mask = new Uint8Array(W * H);
+  for (let p = 0; p < v.length; p++) mask[p] = v[p] > t && d[p*4] > 150 ? 1 : 0;
+  return mask;
+}
+const TW = 64, TH = 20;
+function cellText(rect, height = 150) {
+  const ix = rect.x + rect.w*.08, iy = rect.y + rect.h*.12, iw = rect.w*.84, ih = rect.h*.76;
+  const scale = Math.max(1, height / ih);
+  const c = document.createElement('canvas'); c.width = iw*scale | 0; c.height = ih*scale | 0;
+  const x = c.getContext('2d', {willReadFrequently: true});
+  x.imageSmoothingQuality = 'high';
+  x.drawImage(bwork, ix, iy, iw, ih, 0, 0, c.width, c.height);
+  const im = x.getImageData(0, 0, c.width, c.height), d = im.data;
+  const mask = textMask(d, c.width, c.height);
+  const box = textBox(mask, c.width, c.height);
+  if (!box) return null;
+  const [x0, y0, x1, y1] = box;
+  for (let p = 0; p < mask.length; p++) {
+    const px = p % c.width, py = p / c.width | 0;
+    const on = mask[p] && px >= x0 && px <= x1 && py >= y0 && py <= y1;
+    d[p*4] = d[p*4+1] = d[p*4+2] = on ? 0 : 255;
+  }
+  x.putImageData(im, 0, 0);
+  const bw = x1 - x0 + 1, bh = y1 - y0 + 1, pad = Math.round(bh * .35);
+  const ocr = document.createElement('canvas'); ocr.width = bw + pad*2; ocr.height = bh + pad*2;
+  const o = ocr.getContext('2d'); o.fillStyle = '#fff'; o.fillRect(0, 0, ocr.width, ocr.height);
+  o.drawImage(c, x0, y0, bw, bh, pad, pad, bw, bh);
+  const t = document.createElement('canvas'); t.width = TW; t.height = TH;
+  const tx = t.getContext('2d', {willReadFrequently: true}); tx.drawImage(c, x0, y0, bw, bh, 0, 0, TW, TH);
+  const td = tx.getImageData(0, 0, TW, TH).data, bits = new Uint8Array(TW*TH);
+  for (let i = 0; i < bits.length; i++) bits[i] = td[i*4] < 128 ? 1 : 0;
+  return {ocr, bits, aspect: bw / bh};
+}
+
+// ---------- Label templates (instant recognition after the first reads) ----------
+let templates = load('cqh-tpl', {});
+function similarity(s, bits) {
+  let inter = 0, uni = 0;
+  for (let i = 0; i < bits.length; i++) { const a = s.charCodeAt(i) === 49, b = bits[i] === 1; if (a && b) inter++; if (a || b) uni++; }
+  return uni ? inter / uni : 0;
+}
+function addTemplate(name, t) {
+  if (!t) return;
+  const list = templates[name] = templates[name] || [];
+  if (list.some(e => similarity(e.b, t.bits) > .95)) return;
+  list.push({b: Array.from(t.bits).join(''), a: +t.aspect.toFixed(2)});
+  if (list.length > 4) list.shift();
+  store('cqh-tpl', templates);
+}
+function matchTemplate(t) {
+  let best = null, bs = 0, second = 0;
+  for (const [name, list] of Object.entries(templates)) for (const e of list) {
+    if (Math.abs(e.a - t.aspect) / e.a > .25) continue;
+    const s = similarity(e.b, t.bits);
+    if (s > bs) { if (best !== name) second = bs; bs = s; best = name; } else if (s > second && name !== best) second = s;
+  }
+  return bs > .8 && bs - second > .05 ? best : null;
+}
+$('#resetLearn').addEventListener('click', () => { templates = {}; store('cqh-tpl', templates); });
+
+// ---------- OCR (3 workers in parallel) ----------
+let scheduler = null, ocrLoading = null;
+const CHARS = [...new Set(('สี' + NAMES.join('')).split(''))].join('');
+function initOcr() {
+  if (ocrLoading) return ocrLoading;
+  ocrLoading = (async () => {
+    if (!window.Tesseract) throw new Error('โหลด Tesseract ไม่ได้ (ต้องต่ออินเทอร์เน็ต)');
+    setStatus('กำลังโหลดตัวอ่านภาษาไทย...');
+    const s = Tesseract.createScheduler();
+    const ws = await Promise.all([0, 1, 2].map(async () => {
+      const w = await Tesseract.createWorker('tha');
+      await w.setParameters({tessedit_pageseg_mode: '7', tessedit_char_whitelist: CHARS});
+      return w;
+    }));
+    ws.forEach(w => s.addWorker(w));
+    scheduler = s; setStatus('พร้อม');
+  })().catch(e => { setStatus(e.message); });
+  return ocrLoading;
+}
+
+// ---------- Cells ----------
+let cells = [], cardChangedAt = 0;
+function cellRects() {
+  const out = [], W = bwork.width, H = bwork.height;
+  for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) out.push({x: W*c/COLS, y: H*r/ROWS, w: W/COLS, h: H/ROWS});
+  return out;
+}
 const sigCanvas = Object.assign(document.createElement('canvas'), {width: 16, height: 8});
 const sigCtx = sigCanvas.getContext('2d', {willReadFrequently: true});
-function signature() {
-  sigCtx.drawImage(work, 0, 0, work.width, work.height, 0, 0, 16, 8);
+function signature(src, r) {
+  sigCtx.drawImage(src, r.x, r.y, Math.max(1, r.w), Math.max(1, r.h), 0, 0, 16, 8);
   const d = sigCtx.getImageData(0, 0, 16, 8).data, s = [];
   for (let i = 0; i < d.length; i += 4) s.push((d[i] + d[i+1] + d[i+2]) / 3);
   return s;
 }
 const sigDiff = (a, b) => !a || !b ? 999 : a.reduce((t, v, i) => t + Math.abs(v - b[i]), 0) / a.length;
 
+// Unclear reads are retried at another size: Tesseract's mistakes differ between sizes.
+const SCALES = [150, 110, 200];
+function resetCell(c) { Object.assign(c, {state: 'new', raw: '', name: null, sure: false, dist: 1, tries: 0, retry: false, bits: null, noTpl: false}); }
+function updateCells() {
+  const now = performance.now();
+  cellRects().forEach((r, i) => {
+    const s = signature(bwork, r);
+    let c = cells[i];
+    if (!c) { c = cells[i] = {sig: s, prev: s, gen: 0, changedAt: now}; resetCell(c); return; }
+    const stable = sigDiff(s, c.prev) < 3; c.prev = s;
+    if (sigDiff(s, c.sig) > 6) { c.sig = s; c.gen++; c.changedAt = now; resetCell(c); }
+    if (stable && (c.state === 'new' || (c.state === 'done' && c.retry))) readCell(c, r);
+  });
+}
+function readCell(c, r) {
+  const t = cellText(r, SCALES[c.tries % SCALES.length]);
+  if (!t) { if (c.state === 'new') c.state = 'empty'; c.retry = false; return; }   // blank: wait for a change
+  c.bits = c.bits || t.bits;
+  if (c.state === 'new' && !c.noTpl) {
+    const tpl = matchTemplate(t);
+    if (tpl) { Object.assign(c, {name: tpl, sure: true, raw: '(จำรูปได้)', dist: 0, state: 'done'}); return; }
+  }
+  if (!scheduler) { initOcr(); return; }           // retried next tick once OCR is ready
+  const gen = c.gen, first = c.state === 'new';
+  c.tries++; c.retry = false;
+  if (first) c.state = 'reading';
+  scheduler.addJob('recognize', t.ocr).then(({data}) => {
+    if (c.gen !== gen) return;
+    const m = matchName(data.text);
+    if (first || m.dist < c.dist) Object.assign(c, {raw: data.text.trim(), name: m.name, dist: m.dist});
+    c.state = 'done';
+    if (m.name && m.dist <= .2) addTemplate(m.name, t);
+    c.retry = c.dist > .2 && c.tries < SCALES.length;
+  }).catch(() => { if (c.gen === gen && first) c.state = 'new'; });
+}
+
+// Which button says `name`? The six buttons all carry different colours, so the answer is the
+// button that gives the best overall match of colour names to all six labels: a garbled label
+// cannot "steal" a colour that another button reads clearly.
+const NI = Object.fromEntries(NAMES.map((n, i) => [n, i]));
+function restCost(costs, skip, mask0) {
+  let dp = new Map([[mask0, 0]]);
+  costs.forEach((row, i) => {
+    if (i === skip) return;
+    const nd = new Map();
+    for (const [m, v] of dp) for (let k = 0; k < row.length; k++) {
+      if (m >> k & 1) continue;
+      const nm = m | 1 << k, nv = v + row[k];
+      if (!(nd.get(nm) <= nv)) nd.set(nm, nv);
+    }
+    dp = nd;
+  });
+  let best = Infinity; for (const v of dp.values()) if (v < best) best = v;
+  return best;
+}
+const cellCosts = c => c.state === 'empty' ? NAMES.map(() => 1)
+  : c.state !== 'done' ? null
+  : c.sure ? NAMES.map(n => n === c.name ? 0 : 1)
+  : NAMES.map(n => nameDist(c.raw, n));
+let locCache = {key: '', val: null};
+function locate(name) {
+  if (cells.length !== ROWS*COLS) return null;
+  const t = NI[name], costs = cells.map(cellCosts);
+  // Quick path: exactly one button clearly says it (remembered shape, or near-perfect OCR).
+  const quick = costs.map((r, i) => r && r[t] <= .2 ? i : -1).filter(i => i >= 0);
+  if (quick.length === 1) return {idx: quick[0], sure: true};
+  if (costs.some(r => !r)) return null;            // still reading
+  const key = name + '|' + cells.map(c => c.state + c.sure + c.name + c.raw).join('|');
+  if (locCache.key === key) return locCache.val;
+  let best = -1, bv = Infinity;
+  costs.forEach((r, i) => { const v = r[t] + restCost(costs, i, 1 << t); if (v < bv) { bv = v; best = i; } });
+  const val = {idx: best, sure: costs[best][t] <= .5};
+  locCache = {key, val};
+  return val;
+}
+// "This round was wrong": forget the remembered shapes of these buttons and OCR them again.
+$('#wrong').onclick = () => {
+  for (const c of cells) {
+    if (c.bits) for (const n in templates) templates[n] = templates[n].filter(e => similarity(e.b, c.bits) < .8);
+    resetCell(c); c.noTpl = true;
+  }
+  store('cqh-tpl', templates);
+  spoken = null; colorAt = 0; answerIdx = -1;
+  setStatus('ลบรูปที่จำไว้ของข้อนี้แล้ว กำลังอ่านปุ่มใหม่');
+};
+
+// ---------- Output: speech / tones ----------
+let mode = load('cqh-mode', 'pos'), rate = load('cqh-rate', 1.6), thaiVoice = null, actx = null;
+const MODE_HELP = {
+  pos: 'พูดตำแหน่งปุ่ม เช่น “ซ้ายบน” “ขวาล่าง” (ถ้าหาปุ่มไม่เจอใน 1.2 วิ จะพูดชื่อสีแทน)',
+  color: 'พูดชื่อสีทันทีที่อ่านได้',
+  tone: 'ใส่หูฟัง: หูซ้าย/ขวา = คอลัมน์, เสียงสูง/กลาง/ต่ำ = แถวบน/กลาง/ล่าง',
+  off: 'ไม่มีเสียง ดูผังด้านบนอย่างเดียว',
+};
+function pickVoice() {
+  const vs = speechSynthesis.getVoices().filter(v => /^th/i.test(v.lang));
+  thaiVoice = vs.find(v => v.localService) || vs[0] || null;   // local voices start speaking faster
+}
+if ('speechSynthesis' in window) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
+function speak(text) {
+  if (!('speechSynthesis' in window)) return;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = 'th-TH'; if (thaiVoice) u.voice = thaiVoice;
+  u.rate = rate;
+  speechSynthesis.speak(u);
+}
+function tone(idx) {
+  actx = actx || new AudioContext();
+  const row = idx / COLS | 0, col = idx % COLS, t = actx.currentTime;
+  const o = actx.createOscillator(), g = actx.createGain(), p = new StereoPannerNode(actx, {pan: col ? 1 : -1});
+  o.type = 'sine'; o.frequency.value = [1046, 698, 440][row];
+  g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.5, t + .01); g.gain.exponentialRampToValueAtTime(.0001, t + .15);
+  o.connect(g).connect(p).connect(actx.destination); o.start(t); o.stop(t + .16);
+}
+const posWord = i => COL_WORD[i % COLS] + ROW_WORD[i / COLS | 0];
+function announce(kind, value) {
+  if (mode === 'off') return;
+  if (kind === 'pos') mode === 'tone' ? tone(value) : speak(posWord(value));
+  else speak(value);
+}
+function renderMode() {
+  document.querySelectorAll('#modes button').forEach(b => b.classList.toggle('on', b.dataset.m === mode));
+  $('#modeHelp').textContent = MODE_HELP[mode];
+  $('#rate').value = rate; $('#rateVal').textContent = rate.toFixed(1) + 'x';
+}
+$('#modes').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return;
+  mode = b.dataset.m; store('cqh-mode', mode); renderMode();
+  if (mode === 'tone') { for (let i = 0; i < 6; i++) setTimeout(() => tone(i), i * 260); }   // demo all six
+  else if (mode === 'pos') speak('ซ้ายบน'); else if (mode === 'color') speak('ชมพู');
+};
+$('#rate').oninput = e => { rate = +e.target.value; store('cqh-rate', rate); renderMode(); };
+$('#rate').onchange = () => speak(mode === 'color' ? 'ชมพู' : 'ขวาล่าง');
+$('#map').innerHTML = Array.from({length: ROWS*COLS}, (_, i) => `<div>${posWord(i)}</div>`).join('');
+renderMode();
+
+// ---------- Analysis loop ----------
 let source = null;
 const srcSize = () => [source.videoWidth || source.naturalWidth, source.videoHeight || source.naturalHeight];
+function crop(ctx, canvas, r, sw, sh) {
+  const x = r.x*sw | 0, y = r.y*sh | 0, w = Math.max(4, r.w*sw | 0), h = Math.max(4, r.h*sh | 0);
+  if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; if (canvas === bwork) cells = []; }
+  ctx.drawImage(source, x, y, w, h, 0, 0, w, h);
+}
 function analyse() {
   if (!source) return;
   const [sw, sh] = srcSize();
   if (!sw || !sh) return;
-  const cx = card.x*sw | 0, cy = card.y*sh | 0, cw = Math.max(4, card.w*sw | 0), ch = Math.max(4, card.h*sh | 0);
-  if (work.width !== cw || work.height !== ch) { work.width = cw; work.height = ch; }
-  wctx.drawImage(source, cx, cy, cw, ch, 0, 0, cw, ch);
+  crop(wctx, work, card, sw, sh);
+  crop(bctx, bwork, btns, sw, sh);
+  updateCells();
 
-  // Measure only when the card is not mid-animation.
-  const s = signature(), diff = sigDiff(s, cardSig);
+  // Ink colour: measured only while the card is still (not mid-animation).
+  const s = signature(work, {x: 0, y: 0, w: work.width, h: work.height}), diff = sigDiff(s, cardSig);
   cardSig = s;
-  if (diff > 8) { inkHist = []; spoken = null; ink = null; }
-  if (diff >= 3) return render();
-  ink = detectInk(wctx.getImageData(0, 0, cw, ch));
-  if (!ink) { inkHist = []; return render(); }
-  const r = classify(ink.lab, null);
-  ink.name = r.name; ink.dist = r.dist;
-  inkHist.push(r.name); if (inkHist.length > 4) inkHist.shift();
-  // Speak as soon as 2 consecutive readings agree.
-  const n = inkHist.length;
-  if (n >= 2 && inkHist[n-1] === inkHist[n-2] && spoken !== r.name) { spoken = r.name; speak(r.name); }
-  render();
+  if (diff > 8) { inkHist = []; spoken = null; ink = null; colorAt = 0; answerIdx = -1; cardChangedAt = performance.now(); }
+  if (diff < 3) {
+    const m = detectInk(wctx.getImageData(0, 0, work.width, work.height));
+    if (m) { const r = classify(m.lab, null); Object.assign(m, {name: r.name, dist: r.dist}); ink = m; inkHist.push(r.name); if (inkHist.length > 4) inkHist.shift(); }
+    else { ink = null; inkHist = []; }
+  }
+  const n = inkHist.length, color = n >= 2 && inkHist[n-1] === inkHist[n-2] ? inkHist[n-1] : null;
+  if (color) {
+    const now = performance.now();
+    if (!colorAt) colorAt = now;
+    // Guard against answering from last round's buttons: after a new card, trust the buttons only
+    // if they changed around the same time, or once 0.6 s has passed with them unchanged.
+    const fresh = cells.some(c => c.changedAt >= cardChangedAt - 700) || now - cardChangedAt > 600;
+    const loc = fresh ? locate(color) : null;
+    answerIdx = loc ? loc.idx : -1; answerSure = !!(loc && loc.sure);
+    if (spoken === null) {
+      if (mode === 'color') { spoken = color; announce('color', color); }
+      else if (loc) { spoken = color; announce('pos', loc.idx); }
+      else if (now - colorAt > 1200) { spoken = color; if (mode !== 'tone') announce('color', color); }
+    }
+  }
+  render(color);
 }
 
-function render() {
-  $('#inkName').textContent = spoken || (ink ? ink.name : '-');
+function render(color) {
+  $('#inkName').textContent = color || '-';
   $('#inkInfo').textContent = ink ? `RGB ${ink.rgb.join(',')} · ΔE ${ink.dist.toFixed(1)}` : '';
   $('#sw').style.background = ink ? `rgb(${ink.rgb})` : 'transparent';
+  [...$('#map').children].forEach((d, i) => {
+    const c = cells[i];
+    d.className = i === answerIdx ? (answerSure ? 'hit' : 'maybe') : '';
+    d.textContent = i === answerIdx ? posWord(i) : (c && c.name ? c.name : (c && c.state === 'reading' ? '…' : '?'));
+  });
 }
 
-// ---------- Teach ----------
-// teachInk() (in the colour code above) clears inkHist/spoken, so the next tick speaks the corrected colour.
-
 // ---------- Drawing ----------
-let drag = null, setting = false;
+let drag = null, setMode = null;
 function draw() {
   requestAnimationFrame(draw);
   if (!source) return;
@@ -289,28 +586,41 @@ function draw() {
   const lw = Math.max(2, sw / 250);
   vctx.setLineDash([lw*3, lw*2]); vctx.lineWidth = lw; vctx.strokeStyle = '#ffd84a';
   vctx.strokeRect(card.x*sw, card.y*sh, card.w*sw, card.h*sh);
-  vctx.setLineDash([]);
+  vctx.setLineDash([]); vctx.strokeStyle = 'rgba(255,255,255,.35)';
+  const bx = btns.x*sw, by = btns.y*sh, bw = btns.w*sw/COLS, bh = btns.h*sh/ROWS;
+  for (let i = 0; i < ROWS*COLS; i++) vctx.strokeRect(bx + bw*(i % COLS), by + bh*(i / COLS | 0), bw, bh);
+  if (answerIdx >= 0) {
+    const x = bx + bw*(answerIdx % COLS), y = by + bh*(answerIdx / COLS | 0), col = answerSure ? '#22e33a' : '#ffd84a';
+    vctx.lineWidth = lw*3; vctx.strokeStyle = col; vctx.shadowColor = col; vctx.shadowBlur = lw*4;
+    vctx.strokeRect(x + lw, y + lw, bw - lw*2, bh - lw*2);
+    vctx.shadowBlur = 0;
+  }
   if (drag) {
-    vctx.strokeStyle = '#4af';
+    vctx.lineWidth = lw; vctx.strokeStyle = '#4af';
     vctx.strokeRect(drag.x0*sw, drag.y0*sh, (drag.x1 - drag.x0)*sw, (drag.y1 - drag.y0)*sh);
   }
 }
 
-// ---------- Card region by dragging ----------
-$('#setCard').onclick = () => {
-  setting = !setting; $('#setCard').classList.toggle('on', setting);
-  if (setting) setStatus('ลากครอบตัวหนังสือบนป้าย');
-};
+// ---------- Region setup by dragging ----------
+function setModeTo(m) {
+  setMode = setMode === m ? null : m;
+  $('#setCard').classList.toggle('on', setMode === 'card');
+  $('#setBtns').classList.toggle('on', setMode === 'btns');
+  if (setMode) setStatus(setMode === 'card' ? 'ลากครอบตัวหนังสือบนป้าย' : 'ลากครอบปุ่มคำตอบทั้ง 6 ปุ่ม');
+}
+$('#setCard').onclick = () => setModeTo('card');
+$('#setBtns').onclick = () => setModeTo('btns');
 const norm = e => { const r = view.getBoundingClientRect(); return [Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)), Math.min(1, Math.max(0, (e.clientY - r.top) / r.height))]; };
-view.addEventListener('pointerdown', e => { if (!setting) return; const [x, y] = norm(e); drag = {x0: x, y0: y, x1: x, y1: y}; view.setPointerCapture(e.pointerId); });
+view.addEventListener('pointerdown', e => { if (!setMode) return; const [x, y] = norm(e); drag = {x0: x, y0: y, x1: x, y1: y}; view.setPointerCapture(e.pointerId); });
 view.addEventListener('pointermove', e => { if (drag) [drag.x1, drag.y1] = norm(e); });
 view.addEventListener('pointerup', () => {
   if (!drag) return;
   const r = {x: Math.min(drag.x0, drag.x1), y: Math.min(drag.y0, drag.y1), w: Math.abs(drag.x1 - drag.x0), h: Math.abs(drag.y1 - drag.y0)};
   drag = null;
   if (r.w < .02 || r.h < .01) return;
-  card = r; saveCard(); resetInk();
-  setting = false; $('#setCard').classList.remove('on');
+  if (setMode === 'card') { card = r; store('cqh-card', card); resetInk(); }
+  else { btns = r; store('cqh-btns', btns); cells = []; }
+  setModeTo(setMode);
   setStatus('บันทึกกรอบแล้ว');
 });
 
@@ -318,18 +628,20 @@ view.addEventListener('pointerup', () => {
 let timer = null, stream = null;
 function start(src) {
   source = src; $('#empty').style.display = 'none';
-  resetInk(); clearInterval(timer);
+  resetInk(); cells = []; clearInterval(timer);
   timer = setInterval(analyse, 50); analyse();
+  initOcr();
+  if (!actx) actx = new AudioContext();   // created inside the click, so tones are allowed to play
 }
 $('#share').onclick = async () => {
   try {
+    if (!actx) actx = new AudioContext();
     if (stream) stream.getTracks().forEach(t => t.stop());
     stream = await navigator.mediaDevices.getDisplayMedia({video: {frameRate: 30}, audio: false});
     const v = document.createElement('video'); v.muted = true; v.playsInline = true; v.srcObject = stream;
     await v.play();
     stream.getVideoTracks()[0].addEventListener('ended', () => { setStatus('หยุดแชร์หน้าจอแล้ว'); clearInterval(timer); });
     start(v);
-    setStatus('กำลังแชร์หน้าจอ');
   } catch (e) { setStatus('แชร์หน้าจอไม่ได้: ' + e.message); }
 };
 $('#file').onchange = e => {
