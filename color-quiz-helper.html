@@ -280,17 +280,36 @@ function textBox(mask, W, H) {
   if (!best || best.n < 30) return null;
   return [best.x0, y0, best.x1, y1];
 }
+// White text vs orange button: the darkest channel separates them (orange has almost no blue,
+// white has plenty). Otsu picks the cut per cell, so dim/compressed screen shares still work.
+function textMask(d, W, H) {
+  const v = new Uint8Array(W * H), hist = new Array(256).fill(0);
+  for (let i = 0, p = 0; i < d.length; i += 4, p++) { v[p] = Math.min(d[i], d[i+1], d[i+2]); hist[v[p]]++; }
+  let sum = 0; for (let i = 0; i < 256; i++) sum += i * hist[i];
+  let sB = 0, wB = 0, best = 0, t = 128;
+  for (let i = 0; i < 256; i++) {
+    wB += hist[i]; if (!wB) continue;
+    const wF = v.length - wB; if (!wF) break;
+    sB += i * hist[i];
+    const between = wB * wF * Math.pow(sB / wB - (sum - sB) / wF, 2);
+    if (between > best) { best = between; t = i; }
+  }
+  t = Math.max(t, 110);
+  const mask = new Uint8Array(W * H);
+  for (let p = 0; p < v.length; p++) mask[p] = v[p] > t && d[p*4] > 150 ? 1 : 0;
+  return mask;
+}
 // White text on the orange button → binary mask cropped to the text, plus a padded canvas for OCR.
 const TW = 64, TH = 20;
 function cellText(rect) {
   const ix = rect.x + rect.w*.08, iy = rect.y + rect.h*.12, iw = rect.w*.84, ih = rect.h*.76;
-  const scale = Math.max(1, 120 / ih);
+  const scale = Math.max(1, 150 / ih);
   const c = document.createElement('canvas'); c.width = iw*scale | 0; c.height = ih*scale | 0;
   const x = c.getContext('2d', {willReadFrequently: true});
+  x.imageSmoothingQuality = 'high';
   x.drawImage(work, ix, iy, iw, ih, 0, 0, c.width, c.height);
   const im = x.getImageData(0, 0, c.width, c.height), d = im.data;
-  const mask = new Uint8Array(c.width * c.height);
-  for (let i = 0, p = 0; i < d.length; i += 4, p++) mask[p] = d[i] > 190 && d[i+1] > 150 && d[i+2] > 150 && d[i+1] - d[i+2] < 60 ? 1 : 0;
+  const mask = textMask(d, c.width, c.height);
   const box = textBox(mask, c.width, c.height);
   if (!box) return null;
   const [x0, y0, x1, y1] = box;
@@ -373,12 +392,12 @@ async function readCells() {
       const sigAtStart = cell.sig, t = cellText(rects[i]);
       if (!t) { cell.raw = ''; cell.name = null; continue; }
       const tpl = matchTemplate(t);
-      if (tpl) { cell.name = tpl; cell.raw = '(จำรูปได้)'; continue; }
+      if (tpl) { cell.name = tpl; cell.sure = true; cell.raw = '(จำรูปได้)'; continue; }
       const w = await getWorker();
       const {data} = await w.recognize(t.ocr);
       if (cells[i] !== cell) continue;
       const m = matchName(data.text);
-      cell.raw = data.text.trim(); cell.name = m.name;
+      cell.raw = data.text.trim(); cell.name = m.name; cell.sure = false;
       if (m.name && m.dist <= .2) addTemplate(m.name, t);
       if (sigDiff(sigAtStart, cell.sig) > 6) cell.dirty = true; // changed while reading: read again
     }
@@ -386,7 +405,7 @@ async function readCells() {
   } catch (e) { console.error(e); setStatus('OCR ผิดพลาด: ' + e.message); }
   ocrBusy = false;
 }
-$('#reocr').onclick = () => cells.forEach(c => { if (c) { c.dirty = true; c.manual = false; } });
+$('#reocr').onclick = () => cells.forEach(c => { if (c) { c.dirty = true; c.sure = false; } });
 
 function analyse() {
   if (!source) return;
@@ -409,25 +428,27 @@ function analyse() {
     if (!cell) { cells[i] = {sig: s, prev: s, stable: false, dirty: true, raw: '', name: null}; return; }
     cell.stable = sigDiff(s, cell.prev) < 3;   // same as last tick → not mid-animation
     cell.prev = s;
-    if (sigDiff(s, cell.sig) > 6) { cell.sig = s; cell.dirty = true; cell.manual = false; cell.name = null; cell.raw = ''; }
+    if (sigDiff(s, cell.sig) > 6) { cell.sig = s; cell.dirty = true; cell.sure = false; cell.name = null; cell.raw = ''; }
   });
   if (cells.some(c => c.dirty && c.stable)) readCells();
 
-  // Classify ink, restricted to the colours actually offered on the buttons when they are known.
+  // The ink colour is decided from the pixels alone (never limited by what OCR thinks the buttons say).
   answerIdx = -1; result = null;
   if (ink) {
-    const offered = [...new Set(cells.map(c => c.name).filter(Boolean))];
-    const r = classify(ink.lab, offered.length >= Math.ceil(cells.length / 2) ? offered : null);
+    const r = classify(ink.lab, null);
     inkHist.push(r.name); if (inkHist.length > 5) inkHist.shift();
     // Majority vote over the last few frames for stability.
     const counts = {}; inkHist.forEach(n => counts[n] = (counts[n] || 0) + 1);
     const name = Object.entries(counts).sort((a, b) => b[1] - a[1])[0][0];
-    result = {name, dist: r.dist, margin: r.margin, unsure: r.dist > 20 || r.margin < 3};
-    answerIdx = cells.findIndex(c => c.name === name);
-    if (answerIdx < 0) {
-      let bd = .65;
-      cells.forEach((c, i) => { const d = nameDist(c.raw, name); if (d < bd) { bd = d; answerIdx = i; } });
-    }
+    // Exactly one button carries this name, so take the button whose text is *closest* to it.
+    // OCR may garble a label ("สด้า", "งพี"), but the right button still scores best.
+    let bd = 1;
+    cells.forEach((c, i) => {
+      const d = c.sure ? (c.name === name ? 0 : 1) : nameDist(c.raw, name);
+      if (d < bd) { bd = d; answerIdx = i; }
+    });
+    if (bd > .75) answerIdx = -1;
+    result = {name, dist: r.dist, margin: r.margin, unsure: r.dist > 20 || r.margin < 3 || bd > .5};
   }
   renderPanel();
 }
@@ -451,7 +472,7 @@ function renderPanel() {
 // Manual label fix: also saved as a template so the same label is recognised next time.
 $('#labels').onchange = e => {
   const i = +e.target.dataset.i, cell = cells[i]; if (!cell) return;
-  cell.name = e.target.value || null; cell.raw = '(แก้เอง)'; cell.manual = true;
+  cell.name = e.target.value || null; cell.raw = '(แก้เอง)'; cell.sure = !!cell.name;
   if (cell.name) addTemplate(cell.name, cellText(cellRects()[i]));
   e.target.blur(); lastPanel = '';
 };
