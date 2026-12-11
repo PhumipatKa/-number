@@ -1,0 +1,357 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Color Quiz Helper</title>
+<style>
+:root{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans Thai",sans-serif;color:#eee;background:#16110f;--green:#22e33a;--orange:#ff6a2b;--panel:#241c19;--line:#3a2f2a;--muted:#a99}
+*{box-sizing:border-box}body{margin:0}
+.app{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;padding:16px;min-height:100vh}
+@media(max-width:900px){.app{grid-template-columns:1fr}}
+.stage{position:relative;background:#000;border-radius:14px;overflow:hidden;display:flex;align-items:center;justify-content:center;min-height:60vh}
+#view{max-width:100%;max-height:calc(100vh - 32px);display:block;touch-action:none}
+.empty{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted);text-align:center;padding:20px;pointer-events:none}
+aside{display:flex;flex-direction:column;gap:12px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}
+h1{font-size:20px;margin:0 0 4px}h2{font-size:14px;margin:0 0 10px;color:var(--muted);font-weight:600}
+p{margin:0;color:var(--muted);font-size:13px;line-height:1.5}
+button,label.btn{font:inherit;font-weight:700;border:0;border-radius:10px;padding:10px 12px;background:var(--orange);color:#fff;cursor:pointer;text-align:center;display:block;width:100%}
+button.sec,label.btn{background:#3a2f2a;color:#eee}button.on{outline:2px solid var(--green)}
+.row{display:flex;gap:8px}.row>*{flex:1}
+.answer{font-size:30px;font-weight:800;color:var(--green);margin:4px 0}
+.ink{display:flex;align-items:center;gap:10px;font-size:18px;font-weight:700}
+.sw{width:34px;height:34px;border-radius:8px;border:2px solid #fff3}
+.labels{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px;font-size:13px}
+.labels div{background:#0003;border-radius:8px;padding:6px 8px;border:1px solid transparent}
+.labels div.hit{border-color:var(--green);color:var(--green);font-weight:700}
+.labels small{color:var(--muted);display:block;font-size:11px}
+input[type=number]{width:100%;font:inherit;background:#0004;color:#eee;border:1px solid var(--line);border-radius:8px;padding:6px}
+.status{font-size:12px;color:var(--muted)}
+ol{margin:6px 0 0;padding-left:18px;color:var(--muted);font-size:13px;line-height:1.6}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="stage">
+    <canvas id="view"></canvas>
+    <div class="empty" id="empty">กด “แชร์หน้าจอ” แล้วเลือกหน้าต่างที่แสดงจอโทรศัพท์<br>(หรือกด “ทดสอบด้วยรูป” เพื่อลองกับภาพหน้าจอ)</div>
+  </div>
+  <aside>
+    <div class="panel">
+      <h1>🎨 Color Quiz Helper</h1>
+      <p>ดู<b>สีของตัวหนังสือ</b>บนป้าย (ไม่ใช่คำที่เขียน) แล้วตีกรอบเขียวที่ปุ่มคำตอบที่ถูก</p>
+    </div>
+    <div class="panel">
+      <div class="row"><button id="share">🖥️ แชร์หน้าจอ</button><label class="btn">🖼️ ทดสอบด้วยรูป<input id="file" type="file" accept="image/*" hidden></label></div>
+    </div>
+    <div class="panel">
+      <h2>ผลลัพธ์</h2>
+      <div class="ink"><div class="sw" id="sw"></div><span>สีหมึก: <span id="inkName">-</span></span></div>
+      <div class="answer" id="answer">-</div>
+      <div class="labels" id="labels"></div>
+      <div class="status" id="status">ยังไม่ได้เริ่ม</div>
+    </div>
+    <div class="panel">
+      <h2>ตั้งค่าตำแหน่ง (ลากบนภาพ)</h2>
+      <div class="row"><button class="sec" id="setCard">ตั้งกรอบป้าย</button><button class="sec" id="setBtns">ตั้งกรอบปุ่ม</button></div>
+      <div class="row" style="margin-top:8px">
+        <label>แถว<input type="number" id="rows" min="1" max="6"></label>
+        <label>คอลัมน์<input type="number" id="cols" min="1" max="4"></label>
+      </div>
+      <div class="row" style="margin-top:8px"><button class="sec" id="reocr">อ่านปุ่มใหม่</button><button class="sec" id="resetCfg">รีเซ็ตกรอบ</button></div>
+      <ol>
+        <li>สะท้อนจอโทรศัพท์ขึ้นคอม (เช่น scrcpy, AirPlay, Phone Link)</li>
+        <li>กด “แชร์หน้าจอ” แล้วเลือกหน้าต่างนั้น</li>
+        <li>ลาก<b>กรอบป้าย</b>ให้ครอบแค่ตัวหนังสือบนป้าย และลาก<b>กรอบปุ่ม</b>ให้ครอบปุ่มคำตอบทั้งหมด</li>
+        <li>เส้นประสีเหลืองคือกรอบป้าย ส่วนสีขาวคือช่องปุ่ม</li>
+      </ol>
+    </div>
+  </aside>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+<script>
+(() => {
+'use strict';
+const $ = s => document.querySelector(s);
+const view = $('#view'), vctx = view.getContext('2d');
+const work = document.createElement('canvas'), wctx = work.getContext('2d', {willReadFrequently: true});
+
+// ---------- Config ----------
+// Default regions are fractions of the shared frame, measured from the sample screenshot.
+const DEFAULTS = {card: {x: .22, y: .535, w: .55, h: .10}, btns: {x: .05, y: .74, w: .91, h: .225}, rows: 3, cols: 2};
+let cfg = Object.assign({}, DEFAULTS, JSON.parse(localStorage.getItem('cqh-cfg') || '{}'));
+const saveCfg = () => localStorage.setItem('cqh-cfg', JSON.stringify(cfg));
+$('#rows').value = cfg.rows; $('#cols').value = cfg.cols;
+$('#rows').onchange = e => { cfg.rows = Math.max(1, +e.target.value || 3); saveCfg(); resetCells(); };
+$('#cols').onchange = e => { cfg.cols = Math.max(1, +e.target.value || 2); saveCfg(); resetCells(); };
+$('#resetCfg').onclick = () => { cfg = Object.assign({}, DEFAULTS); saveCfg(); $('#rows').value = cfg.rows; $('#cols').value = cfg.cols; resetCells(); };
+
+// ---------- Colour palette (ink colour → Thai name) ----------
+const PALETTE = {
+  'แดง':    [[225,30,40],[200,15,25],[255,60,55]],
+  'ชมพู':   [[255,95,170],[255,140,200],[240,70,150],[255,170,210]],
+  'ส้ม':    [[255,140,0],[245,115,25],[255,165,60]],
+  'เหลือง': [[245,210,0],[255,230,60],[230,190,20]],
+  'เขียว':  [[30,170,60],[70,200,80],[0,130,50],[120,200,60]],
+  'ฟ้า':    [[60,180,240],[110,205,255],[0,170,220]],
+  'น้ำเงิน': [[30,60,200],[20,40,140],[40,90,220]],
+  'ม่วง':   [[140,50,190],[110,40,160],[170,90,220]],
+  'น้ำตาล': [[140,80,30],[115,65,35],[165,105,55]],
+  'ดำ':     [[25,25,25],[50,45,45]],
+  'เทา':    [[128,128,128],[170,170,170]],
+  'ขาว':    [[255,255,255]],
+};
+const NAMES = Object.keys(PALETTE);
+
+function rgb2lab(r, g, b) {
+  const f = c => { c /= 255; return c > .04045 ? Math.pow((c + .055) / 1.055, 2.4) : c / 12.92; };
+  r = f(r); g = f(g); b = f(b);
+  let x = (r*.4124 + g*.3576 + b*.1805) / .95047, y = r*.2126 + g*.7152 + b*.0722, z = (r*.0193 + g*.1192 + b*.9505) / 1.08883;
+  const h = t => t > .008856 ? Math.cbrt(t) : 7.787*t + 16/116;
+  x = h(x); y = h(y); z = h(z);
+  return [116*y - 16, 500*(x - y), 200*(y - z)];
+}
+const LAB_PALETTE = NAMES.map(n => [n, PALETTE[n].map(c => rgb2lab(...c))]);
+function classify(rgb) {
+  const L = rgb2lab(...rgb); let best = null, bd = 1e9;
+  for (const [n, labs] of LAB_PALETTE) for (const l of labs) {
+    const d = (L[0]-l[0])**2 + (L[1]-l[1])**2 + (L[2]-l[2])**2;
+    if (d < bd) { bd = d; best = n; }
+  }
+  return best;
+}
+
+// ---------- Ink detection ----------
+function median(a) { a.sort((x, y) => x - y); return a[a.length >> 1]; }
+function detectInk(img) {
+  const {data, width: W, height: H} = img;
+  // Background colour = median of the region's border pixels (the card colour).
+  const br = [], bg = [], bb = [];
+  const push = (x, y) => { const i = (y*W + x)*4; br.push(data[i]); bg.push(data[i+1]); bb.push(data[i+2]); };
+  for (let x = 0; x < W; x += 2) { push(x, 0); push(x, H-1); }
+  for (let y = 0; y < H; y += 2) { push(0, y); push(W-1, y); }
+  const back = [median(br), median(bg), median(bb)];
+  const px = [];
+  for (let y = 0; y < H; y += 2) for (let x = 0; x < W; x += 2) {
+    const i = (y*W + x)*4, r = data[i], g = data[i+1], b = data[i+2];
+    const d = Math.hypot(r - back[0], g - back[1], b - back[2]);
+    if (d > 32) px.push([d, r, g, b]);
+  }
+  if (px.length < (W*H/4) * .004) return null;
+  // Keep the pixels furthest from the card colour: the solid letter cores, not anti-aliased edges or shadow.
+  px.sort((a, b) => b[0] - a[0]);
+  const top = px.slice(0, Math.max(10, px.length * .45 | 0));
+  const avg = [0, 0, 0];
+  for (const p of top) { avg[0] += p[1]; avg[1] += p[2]; avg[2] += p[3]; }
+  const rgb = avg.map(v => Math.round(v / top.length));
+  return {rgb, name: classify(rgb)};
+}
+
+// ---------- OCR of the answer buttons ----------
+let worker = null, workerLoading = null;
+function getWorker() {
+  if (worker) return Promise.resolve(worker);
+  if (!workerLoading) workerLoading = (async () => {
+    setStatus('กำลังโหลด OCR ภาษาไทย (ครั้งแรกอาจใช้เวลาสักครู่)...');
+    const w = await Tesseract.createWorker('tha');
+    await w.setParameters({tessedit_pageseg_mode: '7'});
+    worker = w; return w;
+  })();
+  return workerLoading;
+}
+const normThai = s => (s || '').replace(/ํา/g, 'ำ').replace(/[^฀-๿]/g, '').replace(/^สี/, '');
+function lev(a, b) {
+  const m = a.length, n = b.length, d = Array.from({length: m+1}, (_, i) => [i]);
+  for (let j = 1; j <= n; j++) d[0][j] = j;
+  for (let i = 1; i <= m; i++) for (let j = 1; j <= n; j++)
+    d[i][j] = Math.min(d[i-1][j] + 1, d[i][j-1] + 1, d[i-1][j-1] + (a[i-1] === b[j-1] ? 0 : 1));
+  return d[m][n];
+}
+const nameDist = (raw, name) => { const t = normThai(raw); return t ? lev(t, name) / Math.max(t.length, name.length) : 1; };
+function matchName(raw) {
+  let best = null, bd = 1;
+  for (const n of NAMES) { const d = nameDist(raw, n); if (d < bd) { bd = d; best = n; } }
+  return bd <= .5 ? best : null;
+}
+// White text on orange button → black text on white, upscaled, for Tesseract.
+function prepCell(rect) {
+  const ix = rect.x + rect.w*.1, iy = rect.y + rect.h*.15, iw = rect.w*.8, ih = rect.h*.7;
+  const scale = Math.max(1, 90 / ih);
+  const c = document.createElement('canvas'); c.width = iw*scale | 0; c.height = ih*scale | 0;
+  const x = c.getContext('2d'); x.imageSmoothingEnabled = true;
+  x.drawImage(work, ix, iy, iw, ih, 0, 0, c.width, c.height);
+  const im = x.getImageData(0, 0, c.width, c.height), d = im.data;
+  for (let i = 0; i < d.length; i += 4) {
+    const t = d[i] > 195 && d[i+1] > 160 && d[i+2] > 160;
+    d[i] = d[i+1] = d[i+2] = t ? 0 : 255;
+  }
+  x.putImageData(im, 0, 0);
+  return c;
+}
+
+// ---------- Region helpers ----------
+const px = r => ({x: r.x*work.width, y: r.y*work.height, w: r.w*work.width, h: r.h*work.height});
+function cellRects() {
+  const b = px(cfg.btns), out = [];
+  for (let r = 0; r < cfg.rows; r++) for (let c = 0; c < cfg.cols; c++)
+    out.push({x: b.x + b.w*c/cfg.cols, y: b.y + b.h*r/cfg.rows, w: b.w/cfg.cols, h: b.h/cfg.rows});
+  return out;
+}
+// Tiny grayscale thumbnail used to notice when a region's content changes.
+function signature(r) {
+  const c = signature.c || (signature.c = Object.assign(document.createElement('canvas'), {width: 12, height: 6}));
+  const x = c.getContext('2d', {willReadFrequently: true});
+  x.drawImage(work, r.x, r.y, Math.max(1, r.w), Math.max(1, r.h), 0, 0, 12, 6);
+  const d = x.getImageData(0, 0, 12, 6).data, s = [];
+  for (let i = 0; i < d.length; i += 4) s.push((d[i] + d[i+1] + d[i+2]) / 3);
+  return s;
+}
+const sigDiff = (a, b) => !a || !b || a.length !== b.length ? 999 : a.reduce((t, v, i) => t + Math.abs(v - b[i]), 0) / a.length;
+
+// ---------- State ----------
+let source = null, stream = null, cells = [], ink = null, answerIdx = -1, ocrBusy = false;
+function resetCells() { cells = []; answerIdx = -1; }
+const setStatus = t => $('#status').textContent = t;
+
+async function runOcr() {
+  if (ocrBusy) return; ocrBusy = true;
+  try {
+    const w = await getWorker();
+    const rects = cellRects();
+    for (let i = 0; i < rects.length; i++) {
+      const cell = cells[i];
+      if (!cell || !cell.dirty || !cell.stable) continue;
+      cell.dirty = false;
+      const sigAtStart = cell.sig;
+      const {data} = await w.recognize(prepCell(rects[i]));
+      if (cells[i] !== cell) continue;
+      cell.raw = data.text.trim();
+      cell.name = matchName(cell.raw);
+      if (sigDiff(sigAtStart, cell.sig) > 6) cell.dirty = true; // changed while reading: read again
+    }
+    setStatus('กำลังวิเคราะห์ภาพ');
+  } catch (e) { console.error(e); setStatus('OCR ผิดพลาด: ' + e.message); }
+  ocrBusy = false;
+}
+$('#reocr').onclick = () => { cells.forEach(c => c && (c.dirty = true)); };
+
+function analyse() {
+  if (!source) return;
+  const sw = source.videoWidth || source.naturalWidth, sh = source.videoHeight || source.naturalHeight;
+  if (!sw || !sh) return;
+  if (work.width !== sw || work.height !== sh) { work.width = sw; work.height = sh; resetCells(); }
+  wctx.drawImage(source, 0, 0, sw, sh);
+
+  const c = px(cfg.card);
+  if (c.w > 4 && c.h > 4) ink = detectInk(wctx.getImageData(c.x | 0, c.y | 0, c.w | 0, c.h | 0));
+
+  cellRects().forEach((r, i) => {
+    const s = signature(r), cell = cells[i];
+    if (!cell) { cells[i] = {sig: s, prev: s, stable: false, dirty: true, raw: '', name: null}; return; }
+    const changed = sigDiff(s, cell.sig) > 6;
+    cell.stable = sigDiff(s, cell.prev) < 3;   // same as last tick → not mid-animation
+    cell.prev = s;
+    if (changed) { cell.sig = s; cell.dirty = true; cell.name = null; cell.raw = ''; }
+  });
+  if (cells.some(c => c.dirty && c.stable)) runOcr();
+
+  // Pick the answer: exact label match first, otherwise the closest OCR text to the ink name.
+  answerIdx = -1;
+  if (ink) {
+    answerIdx = cells.findIndex(c => c.name === ink.name);
+    if (answerIdx < 0) {
+      let bd = .65;
+      cells.forEach((c, i) => { const d = nameDist(c.raw, ink.name); if (d < bd) { bd = d; answerIdx = i; } });
+    }
+  }
+  renderPanel();
+}
+
+function renderPanel() {
+  $('#inkName').textContent = ink ? ink.name : '-';
+  $('#sw').style.background = ink ? `rgb(${ink.rgb})` : 'transparent';
+  $('#answer').textContent = answerIdx >= 0 ? `✅ สี${ink.name}` : (ink ? 'กำลังหาปุ่ม...' : '-');
+  $('#labels').innerHTML = cells.map((c, i) =>
+    `<div class="${i === answerIdx ? 'hit' : ''}">${c.name ? 'สี' + c.name : '?'}<small>${(c.raw || '…').replace(/[<>&]/g, '')}</small></div>`).join('');
+}
+
+// ---------- Drawing ----------
+let drag = null, setMode = null;
+function draw() {
+  requestAnimationFrame(draw);
+  if (!source || !work.width) return;
+  if (view.width !== work.width || view.height !== work.height) { view.width = work.width; view.height = work.height; }
+  vctx.drawImage(source, 0, 0, view.width, view.height);
+  const lw = Math.max(2, view.width / 250);
+  const c = px(cfg.card);
+  vctx.setLineDash([lw*3, lw*2]); vctx.lineWidth = lw; vctx.strokeStyle = '#ffd84a';
+  vctx.strokeRect(c.x, c.y, c.w, c.h);
+  vctx.setLineDash([]); vctx.strokeStyle = 'rgba(255,255,255,.35)';
+  const rects = cellRects();
+  rects.forEach(r => vctx.strokeRect(r.x, r.y, r.w, r.h));
+  if (answerIdx >= 0 && rects[answerIdx]) {
+    const r = rects[answerIdx];
+    vctx.lineWidth = lw*3; vctx.strokeStyle = '#22e33a';
+    vctx.shadowColor = '#22e33a'; vctx.shadowBlur = lw*4;
+    vctx.strokeRect(r.x + lw, r.y + lw, r.w - lw*2, r.h - lw*2);
+    vctx.shadowBlur = 0;
+  }
+  if (drag) {
+    vctx.lineWidth = lw; vctx.strokeStyle = '#4af';
+    vctx.strokeRect(drag.x0*view.width, drag.y0*view.height, (drag.x1 - drag.x0)*view.width, (drag.y1 - drag.y0)*view.height);
+  }
+}
+
+// ---------- Region setup by dragging ----------
+function setModeTo(m) {
+  setMode = setMode === m ? null : m;
+  $('#setCard').classList.toggle('on', setMode === 'card');
+  $('#setBtns').classList.toggle('on', setMode === 'btns');
+  if (setMode) setStatus(setMode === 'card' ? 'ลากครอบตัวหนังสือบนป้าย' : 'ลากครอบปุ่มคำตอบทั้งหมด');
+}
+$('#setCard').onclick = () => setModeTo('card');
+$('#setBtns').onclick = () => setModeTo('btns');
+const norm = e => { const r = view.getBoundingClientRect(); return [Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)), Math.min(1, Math.max(0, (e.clientY - r.top) / r.height))]; };
+view.addEventListener('pointerdown', e => { if (!setMode) return; const [x, y] = norm(e); drag = {x0: x, y0: y, x1: x, y1: y}; view.setPointerCapture(e.pointerId); });
+view.addEventListener('pointermove', e => { if (!drag) return; [drag.x1, drag.y1] = norm(e); });
+view.addEventListener('pointerup', () => {
+  if (!drag) return;
+  const r = {x: Math.min(drag.x0, drag.x1), y: Math.min(drag.y0, drag.y1), w: Math.abs(drag.x1 - drag.x0), h: Math.abs(drag.y1 - drag.y0)};
+  drag = null;
+  if (r.w < .02 || r.h < .01) return;
+  cfg[setMode] = r; saveCfg();
+  if (setMode === 'btns') resetCells();
+  setModeTo(setMode);
+  setStatus('บันทึกกรอบแล้ว');
+});
+
+// ---------- Sources ----------
+let timer = null;
+function start(src) {
+  source = src; $('#empty').style.display = 'none';
+  resetCells(); clearInterval(timer);
+  timer = setInterval(analyse, 150); analyse();
+  getWorker().catch(e => setStatus('โหลด OCR ไม่ได้: ' + e.message));
+}
+$('#share').onclick = async () => {
+  try {
+    if (stream) stream.getTracks().forEach(t => t.stop());
+    stream = await navigator.mediaDevices.getDisplayMedia({video: {frameRate: 15}, audio: false});
+    const v = document.createElement('video'); v.muted = true; v.playsInline = true; v.srcObject = stream;
+    await v.play();
+    stream.getVideoTracks()[0].addEventListener('ended', () => { setStatus('หยุดแชร์หน้าจอแล้ว'); clearInterval(timer); });
+    start(v);
+    setStatus('กำลังแชร์หน้าจอ');
+  } catch (e) { setStatus('แชร์หน้าจอไม่ได้: ' + e.message); }
+};
+$('#file').onchange = e => {
+  const f = e.target.files[0]; if (!f) return;
+  const img = new Image(); img.onload = () => start(img); img.src = URL.createObjectURL(f);
+};
+requestAnimationFrame(draw);
+})();
+</script>
+</body>
+</html>
