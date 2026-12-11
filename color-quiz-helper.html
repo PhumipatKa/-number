@@ -7,7 +7,7 @@
 <style>
 :root{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans Thai",sans-serif;color:#eee;background:#16110f;--green:#22e33a;--orange:#ff6a2b;--panel:#241c19;--line:#3a2f2a;--muted:#a99}
 *{box-sizing:border-box}body{margin:0}
-.app{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;padding:16px;min-height:100vh}
+.app{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:16px;padding:16px;min-height:100vh}
 @media(max-width:900px){.app{grid-template-columns:1fr}}
 .stage{position:relative;background:#000;border-radius:14px;overflow:hidden;display:flex;align-items:center;justify-content:center;min-height:60vh}
 #view{max-width:100%;max-height:calc(100vh - 32px);display:block;touch-action:none}
@@ -20,14 +20,22 @@ button,label.btn{font:inherit;font-weight:700;border:0;border-radius:10px;paddin
 button.sec,label.btn{background:#3a2f2a;color:#eee}button.on{outline:2px solid var(--green)}
 .row{display:flex;gap:8px}.row>*{flex:1}
 .answer{font-size:30px;font-weight:800;color:var(--green);margin:4px 0}
+.answer.unsure{color:#ffd84a}
 .ink{display:flex;align-items:center;gap:10px;font-size:18px;font-weight:700}
-.sw{width:34px;height:34px;border-radius:8px;border:2px solid #fff3}
+.ink small{font-size:12px;color:var(--muted);font-weight:400}
+.sw{width:34px;height:34px;border-radius:8px;border:2px solid #fff3;flex:none}
 .labels{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px;font-size:13px}
 .labels div{background:#0003;border-radius:8px;padding:6px 8px;border:1px solid transparent}
-.labels div.hit{border-color:var(--green);color:var(--green);font-weight:700}
-.labels small{color:var(--muted);display:block;font-size:11px}
+.labels div.hit{border-color:var(--green)}
+.labels select{width:100%;font:inherit;font-weight:700;background:transparent;color:inherit;border:0;padding:0}
+.labels div.hit select{color:var(--green)}
+.labels option{background:#241c19;color:#eee}
+.labels small{color:var(--muted);display:block;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chips button{width:auto;padding:6px 10px;font-size:13px;background:#0004;border:1px solid var(--line);display:flex;align-items:center;gap:6px}
+.chips i{width:12px;height:12px;border-radius:3px;display:inline-block}
 input[type=number]{width:100%;font:inherit;background:#0004;color:#eee;border:1px solid var(--line);border-radius:8px;padding:6px}
-.status{font-size:12px;color:var(--muted)}
+.status{font-size:12px;color:var(--muted);margin-top:8px}
 ol{margin:6px 0 0;padding-left:18px;color:var(--muted);font-size:13px;line-height:1.6}
 </style>
 </head>
@@ -47,10 +55,16 @@ ol{margin:6px 0 0;padding-left:18px;color:var(--muted);font-size:13px;line-heigh
     </div>
     <div class="panel">
       <h2>ผลลัพธ์</h2>
-      <div class="ink"><div class="sw" id="sw"></div><span>สีหมึก: <span id="inkName">-</span></span></div>
+      <div class="ink"><div class="sw" id="sw"></div><div>สีหมึก: <span id="inkName">-</span><br><small id="inkInfo"></small></div></div>
       <div class="answer" id="answer">-</div>
       <div class="labels" id="labels"></div>
       <div class="status" id="status">ยังไม่ได้เริ่ม</div>
+    </div>
+    <div class="panel">
+      <h2>สอนสี (ถ้าตอบผิด กดสีที่ถูกของข้อนี้)</h2>
+      <p>เว็บจะจำสีหมึกจริงจากจอของคุณ ข้อต่อไปจะแม่นขึ้น ถ้าชื่อปุ่มอ่านผิด ให้เลือกชื่อที่ถูกในช่องปุ่มด้านบน</p>
+      <div class="chips" id="chips"></div>
+      <div class="row" style="margin-top:8px"><button class="sec" id="resetLearn">ล้างสิ่งที่สอนไว้</button></div>
     </div>
     <div class="panel">
       <h2>ตั้งค่าตำแหน่ง (ลากบนภาพ)</h2>
@@ -63,8 +77,8 @@ ol{margin:6px 0 0;padding-left:18px;color:var(--muted);font-size:13px;line-heigh
       <ol>
         <li>สะท้อนจอโทรศัพท์ขึ้นคอม (เช่น scrcpy, AirPlay, Phone Link)</li>
         <li>กด “แชร์หน้าจอ” แล้วเลือกหน้าต่างนั้น</li>
-        <li>ลาก<b>กรอบป้าย</b>ให้ครอบแค่ตัวหนังสือบนป้าย และลาก<b>กรอบปุ่ม</b>ให้ครอบปุ่มคำตอบทั้งหมด</li>
-        <li>เส้นประสีเหลืองคือกรอบป้าย ส่วนสีขาวคือช่องปุ่ม</li>
+        <li>ลาก<b>กรอบป้าย</b>ให้ครอบตัวหนังสือบนป้าย (อยู่ในป้ายสีครีม ไม่โดนมือ/ตัวหมี) และลาก<b>กรอบปุ่ม</b>ให้ครอบปุ่มคำตอบทั้งหมด</li>
+        <li>เส้นประสีเหลือง = กรอบป้าย, เส้นสีขาว = ช่องปุ่ม</li>
       </ol>
     </div>
   </aside>
@@ -77,31 +91,33 @@ ol{margin:6px 0 0;padding-left:18px;color:var(--muted);font-size:13px;line-heigh
 const $ = s => document.querySelector(s);
 const view = $('#view'), vctx = view.getContext('2d');
 const work = document.createElement('canvas'), wctx = work.getContext('2d', {willReadFrequently: true});
+const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
+const store = (k, v) => localStorage.setItem(k, JSON.stringify(v));
 
 // ---------- Config ----------
 // Default regions are fractions of the shared frame, measured from the sample screenshot.
 const DEFAULTS = {card: {x: .22, y: .535, w: .55, h: .10}, btns: {x: .05, y: .74, w: .91, h: .225}, rows: 3, cols: 2};
-let cfg = Object.assign({}, DEFAULTS, JSON.parse(localStorage.getItem('cqh-cfg') || '{}'));
-const saveCfg = () => localStorage.setItem('cqh-cfg', JSON.stringify(cfg));
+let cfg = Object.assign({}, DEFAULTS, load('cqh-cfg', {}));
+const saveCfg = () => store('cqh-cfg', cfg);
 $('#rows').value = cfg.rows; $('#cols').value = cfg.cols;
 $('#rows').onchange = e => { cfg.rows = Math.max(1, +e.target.value || 3); saveCfg(); resetCells(); };
 $('#cols').onchange = e => { cfg.cols = Math.max(1, +e.target.value || 2); saveCfg(); resetCells(); };
 $('#resetCfg').onclick = () => { cfg = Object.assign({}, DEFAULTS); saveCfg(); $('#rows').value = cfg.rows; $('#cols').value = cfg.cols; resetCells(); };
 
-// ---------- Colour palette (ink colour → Thai name) ----------
+// ---------- Colour science ----------
 const PALETTE = {
-  'แดง':    [[225,30,40],[200,15,25],[255,60,55]],
-  'ชมพู':   [[255,95,170],[255,140,200],[240,70,150],[255,170,210]],
-  'ส้ม':    [[255,140,0],[245,115,25],[255,165,60]],
-  'เหลือง': [[245,210,0],[255,230,60],[230,190,20]],
-  'เขียว':  [[30,170,60],[70,200,80],[0,130,50],[120,200,60]],
-  'ฟ้า':    [[60,180,240],[110,205,255],[0,170,220]],
-  'น้ำเงิน': [[30,60,200],[20,40,140],[40,90,220]],
-  'ม่วง':   [[140,50,190],[110,40,160],[170,90,220]],
-  'น้ำตาล': [[140,80,30],[115,65,35],[165,105,55]],
+  'แดง':    [[225,30,40],[200,15,25],[255,60,55],[180,20,30]],
+  'ชมพู':   [[255,95,170],[255,140,200],[240,70,150],[255,170,210],[250,110,160]],
+  'ส้ม':    [[255,140,0],[245,115,25],[255,165,60],[255,125,40]],
+  'เหลือง': [[245,210,0],[255,230,60],[230,190,20],[250,200,30]],
+  'เขียว':  [[30,170,60],[70,200,80],[0,130,50],[120,200,60],[40,150,40]],
+  'ฟ้า':    [[60,180,240],[110,205,255],[0,170,220],[80,160,230]],
+  'น้ำเงิน': [[30,60,200],[20,40,140],[40,90,220],[10,30,110]],
+  'ม่วง':   [[140,50,190],[110,40,160],[170,90,220],[120,60,170]],
+  'น้ำตาล': [[140,80,30],[115,65,35],[165,105,55],[100,55,25]],
   'ดำ':     [[25,25,25],[50,45,45]],
-  'เทา':    [[128,128,128],[170,170,170]],
-  'ขาว':    [[255,255,255]],
+  'เทา':    [[128,128,128],[170,170,170],[100,100,100]],
+  'ขาว':    [[255,255,255],[245,245,245]],
 };
 const NAMES = Object.keys(PALETTE);
 
@@ -113,129 +129,264 @@ function rgb2lab(r, g, b) {
   x = h(x); y = h(y); z = h(z);
   return [116*y - 16, 500*(x - y), 200*(y - z)];
 }
-const LAB_PALETTE = NAMES.map(n => [n, PALETTE[n].map(c => rgb2lab(...c))]);
-function classify(rgb) {
-  const L = rgb2lab(...rgb); let best = null, bd = 1e9;
-  for (const [n, labs] of LAB_PALETTE) for (const l of labs) {
-    const d = (L[0]-l[0])**2 + (L[1]-l[1])**2 + (L[2]-l[2])**2;
-    if (d < bd) { bd = d; best = n; }
+// CIEDE2000 colour difference: matches human perception far better than RGB/Lab distance.
+function de2000([L1, a1, b1], [L2, a2, b2]) {
+  const rad = Math.PI / 180, p7 = c => Math.pow(c, 7), K = p7(25);
+  const Cb = (Math.hypot(a1, b1) + Math.hypot(a2, b2)) / 2;
+  const G = .5 * (1 - Math.sqrt(p7(Cb) / (p7(Cb) + K)));
+  const a1p = (1 + G) * a1, a2p = (1 + G) * a2;
+  const C1p = Math.hypot(a1p, b1), C2p = Math.hypot(a2p, b2);
+  const hue = (b, a) => { if (!a && !b) return 0; const t = Math.atan2(b, a) / rad; return t < 0 ? t + 360 : t; };
+  const h1p = hue(b1, a1p), h2p = hue(b2, a2p);
+  const dLp = L2 - L1, dCp = C2p - C1p;
+  let dhp = 0;
+  if (C1p * C2p) { dhp = h2p - h1p; if (dhp > 180) dhp -= 360; else if (dhp < -180) dhp += 360; }
+  const dHp = 2 * Math.sqrt(C1p * C2p) * Math.sin(dhp / 2 * rad);
+  const Lbp = (L1 + L2) / 2, Cbp = (C1p + C2p) / 2;
+  let hbp = h1p + h2p;
+  if (C1p * C2p) { if (Math.abs(h1p - h2p) > 180) hbp += hbp < 360 ? 360 : -360; hbp /= 2; }
+  const T = 1 - .17*Math.cos((hbp - 30)*rad) + .24*Math.cos(2*hbp*rad) + .32*Math.cos((3*hbp + 6)*rad) - .2*Math.cos((4*hbp - 63)*rad);
+  const dTh = 30 * Math.exp(-Math.pow((hbp - 275) / 25, 2));
+  const RC = 2 * Math.sqrt(p7(Cbp) / (p7(Cbp) + K));
+  const SL = 1 + .015*Math.pow(Lbp - 50, 2) / Math.sqrt(20 + Math.pow(Lbp - 50, 2)), SC = 1 + .045*Cbp, SH = 1 + .015*Cbp*T;
+  const RT = -Math.sin(2*dTh*rad) * RC;
+  return Math.sqrt(Math.pow(dLp/SL, 2) + Math.pow(dCp/SC, 2) + Math.pow(dHp/SH, 2) + RT*(dCp/SC)*(dHp/SH));
+}
+const LAB_DEFAULT = Object.fromEntries(NAMES.map(n => [n, PALETTE[n].map(c => rgb2lab(...c))]));
+
+// Ink samples the user taught on their own screen ({name: [lab,...]}); they outrank the defaults.
+let learned = load('cqh-ink', {});
+function teachInk(name) {
+  if (!ink) return;
+  (learned[name] = learned[name] || []).push(ink.lab.map(v => +v.toFixed(1)));
+  if (learned[name].length > 10) learned[name].shift();
+  store('cqh-ink', learned);
+  inkHist = []; setStatus(`จำแล้ว: สีหมึกนี้คือ “${name}”`);
+}
+$('#resetLearn').onclick = () => { learned = {}; templates = {}; store('cqh-ink', learned); store('cqh-tpl', templates); setStatus('ล้างสิ่งที่สอนไว้แล้ว'); };
+$('#chips').innerHTML = NAMES.map(n => `<button data-n="${n}"><i style="background:rgb(${PALETTE[n][0]})"></i>${n}</button>`).join('');
+$('#chips').onclick = e => { const b = e.target.closest('button'); if (b) teachInk(b.dataset.n); };
+
+function classify(lab, candidates) {
+  const names = candidates && candidates.length ? candidates : NAMES;
+  let best = null, bd = 1e9, second = 1e9;
+  for (const n of names) {
+    let d = 1e9;
+    for (const l of LAB_DEFAULT[n]) d = Math.min(d, de2000(lab, l));
+    for (const l of learned[n] || []) d = Math.min(d, de2000(lab, l) * .6);   // trust taught samples more
+    if (d < bd) { second = bd; bd = d; best = n; } else if (d < second) second = d;
   }
-  return best;
+  return {name: best, dist: bd, margin: second - bd};
 }
 
 // ---------- Ink detection ----------
 function median(a) { a.sort((x, y) => x - y); return a[a.length >> 1]; }
+// Finds the dominant solid colour of the letters: the densest cluster (in Lab) of pixels that
+// differ from the card. Drop shadows and anti-aliased edges are gradients, so they never form the peak.
 function detectInk(img) {
   const {data, width: W, height: H} = img;
-  // Background colour = median of the region's border pixels (the card colour).
   const br = [], bg = [], bb = [];
   const push = (x, y) => { const i = (y*W + x)*4; br.push(data[i]); bg.push(data[i+1]); bb.push(data[i+2]); };
   for (let x = 0; x < W; x += 2) { push(x, 0); push(x, H-1); }
   for (let y = 0; y < H; y += 2) { push(0, y); push(W-1, y); }
-  const back = [median(br), median(bg), median(bb)];
-  const px = [];
-  for (let y = 0; y < H; y += 2) for (let x = 0; x < W; x += 2) {
+  const back = [median(br), median(bg), median(bb)], backLab = rgb2lab(...back);
+  const step = Math.max(1, Math.round(Math.sqrt(W*H / 40000)));
+  const pts = [];
+  for (let y = 0; y < H; y += step) for (let x = 0; x < W; x += step) {
     const i = (y*W + x)*4, r = data[i], g = data[i+1], b = data[i+2];
-    const d = Math.hypot(r - back[0], g - back[1], b - back[2]);
-    if (d > 32) px.push([d, r, g, b]);
+    if (Math.abs(r - back[0]) + Math.abs(g - back[1]) + Math.abs(b - back[2]) < 30) continue;
+    const lab = rgb2lab(r, g, b);
+    if (de2000(lab, backLab) < 7) continue;
+    pts.push({lab, rgb: [r, g, b]});
   }
-  if (px.length < (W*H/4) * .004) return null;
-  // Keep the pixels furthest from the card colour: the solid letter cores, not anti-aliased edges or shadow.
-  px.sort((a, b) => b[0] - a[0]);
-  const top = px.slice(0, Math.max(10, px.length * .45 | 0));
-  const avg = [0, 0, 0];
-  for (const p of top) { avg[0] += p[1]; avg[1] += p[2]; avg[2] += p[3]; }
-  const rgb = avg.map(v => Math.round(v / top.length));
-  return {rgb, name: classify(rgb)};
+  const total = Math.ceil(W/step) * Math.ceil(H/step);
+  if (pts.length < total * .01) return null;
+  // 3-D histogram peak, smoothed over neighbouring bins.
+  const Q = 6, key = l => `${Math.round(l[0]/Q)},${Math.round(l[1]/Q)},${Math.round(l[2]/Q)}`;
+  const hist = new Map();
+  for (const p of pts) { const k = key(p.lab); hist.set(k, (hist.get(k) || 0) + 1); }
+  let peak = null, pc = -1;
+  for (const k of hist.keys()) {
+    const [a, b, c] = k.split(',').map(Number); let s = 0;
+    for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (let m = -1; m <= 1; m++) s += hist.get(`${a+i},${b+j},${c+m}`) || 0;
+    if (s > pc) { pc = s; peak = [a*Q, b*Q, c*Q]; }
+  }
+  // Refine: average every pixel close to the peak.
+  const near = pts.filter(p => de2000(p.lab, peak) < 10);
+  const use = near.length >= 5 ? near : pts;
+  const lab = [0, 0, 0], rgb = [0, 0, 0];
+  for (const p of use) for (let k = 0; k < 3; k++) { lab[k] += p.lab[k]; rgb[k] += p.rgb[k]; }
+  return {lab: lab.map(v => v / use.length), rgb: rgb.map(v => Math.round(v / use.length)), share: use.length / pts.length};
 }
 
-// ---------- OCR of the answer buttons ----------
+// ---------- Button label reading ----------
+const CHARS = [...new Set(('สี' + NAMES.join('')).split(''))].join('');
 let worker = null, workerLoading = null;
 function getWorker() {
   if (worker) return Promise.resolve(worker);
   if (!workerLoading) workerLoading = (async () => {
     setStatus('กำลังโหลด OCR ภาษาไทย (ครั้งแรกอาจใช้เวลาสักครู่)...');
     const w = await Tesseract.createWorker('tha');
-    await w.setParameters({tessedit_pageseg_mode: '7'});
+    await w.setParameters({tessedit_pageseg_mode: '7', tessedit_char_whitelist: CHARS, preserve_interword_spaces: '0'});
     worker = w; return w;
   })();
   return workerLoading;
 }
-const normThai = s => (s || '').replace(/ํา/g, 'ำ').replace(/[^฀-๿]/g, '').replace(/^สี/, '');
+const normThai = s => { const t = (s || '').replace(/ํา/g, 'ำ').replace(/[^฀-๿]/g, ''); const i = t.lastIndexOf('สี'); return i >= 0 ? t.slice(i + 2) : t; };
+// Letters Tesseract commonly confuses in this font cost half an edit.
+const LOOKALIKE = new Set(['ดล', 'ดค', 'ลค', 'ขย', 'ขช', 'พต', 'พฟ', 'ตฟ', 'พผ', 'มน', 'งจ', 'ิ้', 'ิี', '่้', 'วว']);
+const subCost = (x, y) => x === y ? 0 : (LOOKALIKE.has(x + y) || LOOKALIKE.has(y + x) ? .5 : 1);
 function lev(a, b) {
   const m = a.length, n = b.length, d = Array.from({length: m+1}, (_, i) => [i]);
   for (let j = 1; j <= n; j++) d[0][j] = j;
   for (let i = 1; i <= m; i++) for (let j = 1; j <= n; j++)
-    d[i][j] = Math.min(d[i-1][j] + 1, d[i][j-1] + 1, d[i-1][j-1] + (a[i-1] === b[j-1] ? 0 : 1));
+    d[i][j] = Math.min(d[i-1][j] + 1, d[i][j-1] + 1, d[i-1][j-1] + subCost(a[i-1], b[j-1]));
   return d[m][n];
 }
-const nameDist = (raw, name) => { const t = normThai(raw); return t ? lev(t, name) / Math.max(t.length, name.length) : 1; };
+// OCR often loses the small circle of ำ (reads it as า), so compare with ำ folded to า.
+const fold = s => s.replace(/ำ/g, 'า');
+const nameDist = (raw, name) => { const t = fold(normThai(raw)), n = fold(name); return t ? lev(t, n) / Math.max(t.length, n.length) : 1; };
 function matchName(raw) {
   let best = null, bd = 1;
   for (const n of NAMES) { const d = nameDist(raw, n); if (d < bd) { bd = d; best = n; } }
-  return bd <= .5 ? best : null;
+  return {name: bd <= .5 ? best : null, dist: bd};
 }
-// White text on orange button → black text on white, upscaled, for Tesseract.
-function prepCell(rect) {
-  const ix = rect.x + rect.w*.1, iy = rect.y + rect.h*.15, iw = rect.w*.8, ih = rect.h*.7;
-  const scale = Math.max(1, 90 / ih);
+
+// Bounding box of the label's main text line in a binary mask. Thai vowel/tone marks sit a few
+// pixels above/below the line and are kept; stray bright bits from the button border are dropped.
+function textBox(mask, W, H) {
+  const rows = new Array(H).fill(0);
+  for (let p = 0; p < mask.length; p++) if (mask[p]) rows[p / W | 0]++;
+  // Group rows into bands split by empty gaps; the text is the band with the most pixels
+  // (a border line can have a busier single row, but far fewer pixels in total).
+  const gapMax = Math.max(3, Math.round(H * .07)), bands = [];
+  let band = null, rgap = 0;
+  for (let y = 0; y < H; y++) {
+    if (rows[y] > 1) { if (band && rgap <= gapMax) { band.y1 = y; band.n += rows[y]; } else { band = {y0: y, y1: y, n: rows[y]}; bands.push(band); } rgap = 0; }
+    else rgap++;
+  }
+  const main = bands.sort((a, b) => b.n - a.n)[0];
+  if (!main || main.n < 30) return null;
+  const y0 = main.y0, y1 = main.y1, bandH = y1 - y0 + 1;
+  // Columns inside the band: merge segments separated by small gaps, keep the heaviest group.
+  const cols = new Array(W).fill(0);
+  for (let y = y0; y <= y1; y++) for (let x = 0; x < W; x++) cols[x] += mask[y*W + x];
+  const segs = []; let cur = null, gap = 0;
+  for (let x = 0; x < W; x++) {
+    if (cols[x]) { if (cur && gap <= bandH * .8) { cur.x1 = x; cur.n += cols[x]; } else { cur = {x0: x, x1: x, n: cols[x]}; segs.push(cur); } gap = 0; }
+    else gap++;
+  }
+  const best = segs.sort((a, b) => b.n - a.n)[0];
+  if (!best || best.n < 30) return null;
+  return [best.x0, y0, best.x1, y1];
+}
+// White text on the orange button → binary mask cropped to the text, plus a padded canvas for OCR.
+const TW = 64, TH = 20;
+function cellText(rect) {
+  const ix = rect.x + rect.w*.08, iy = rect.y + rect.h*.12, iw = rect.w*.84, ih = rect.h*.76;
+  const scale = Math.max(1, 120 / ih);
   const c = document.createElement('canvas'); c.width = iw*scale | 0; c.height = ih*scale | 0;
-  const x = c.getContext('2d'); x.imageSmoothingEnabled = true;
+  const x = c.getContext('2d', {willReadFrequently: true});
   x.drawImage(work, ix, iy, iw, ih, 0, 0, c.width, c.height);
   const im = x.getImageData(0, 0, c.width, c.height), d = im.data;
-  for (let i = 0; i < d.length; i += 4) {
-    const t = d[i] > 195 && d[i+1] > 160 && d[i+2] > 160;
-    d[i] = d[i+1] = d[i+2] = t ? 0 : 255;
+  const mask = new Uint8Array(c.width * c.height);
+  for (let i = 0, p = 0; i < d.length; i += 4, p++) mask[p] = d[i] > 190 && d[i+1] > 150 && d[i+2] > 150 && d[i+1] - d[i+2] < 60 ? 1 : 0;
+  const box = textBox(mask, c.width, c.height);
+  if (!box) return null;
+  const [x0, y0, x1, y1] = box;
+  for (let p = 0; p < mask.length; p++) {
+    const px = p % c.width, py = p / c.width | 0;
+    const on = mask[p] && px >= x0 && px <= x1 && py >= y0 && py <= y1;
+    d[p*4] = d[p*4+1] = d[p*4+2] = on ? 0 : 255;
   }
   x.putImageData(im, 0, 0);
-  return c;
+  const bw = x1 - x0 + 1, bh = y1 - y0 + 1, pad = Math.round(bh * .35);
+  const ocr = document.createElement('canvas'); ocr.width = bw + pad*2; ocr.height = bh + pad*2;
+  const o = ocr.getContext('2d'); o.fillStyle = '#fff'; o.fillRect(0, 0, ocr.width, ocr.height);
+  o.drawImage(c, x0, y0, bw, bh, pad, pad, bw, bh);
+  const t = document.createElement('canvas'); t.width = TW; t.height = TH;
+  const tx = t.getContext('2d', {willReadFrequently: true}); tx.drawImage(c, x0, y0, bw, bh, 0, 0, TW, TH);
+  const td = tx.getImageData(0, 0, TW, TH).data, bits = new Uint8Array(TW*TH);
+  for (let i = 0; i < bits.length; i++) bits[i] = td[i*4] < 128 ? 1 : 0;
+  return {ocr, bits, aspect: bw / bh};
+}
+// Templates: labels already read correctly, stored as bitmaps, so later rounds need no OCR.
+let templates = load('cqh-tpl', {});
+const bitsToStr = b => Array.from(b).join('');
+function addTemplate(name, t) {
+  if (!t) return;
+  const list = templates[name] = templates[name] || [];
+  const s = bitsToStr(t.bits);
+  if (list.some(e => similarity(e.b, t.bits) > .95)) return;
+  list.push({b: s, a: +t.aspect.toFixed(2)});
+  if (list.length > 4) list.shift();
+  store('cqh-tpl', templates);
+}
+function similarity(s, bits) {
+  let inter = 0, uni = 0;
+  for (let i = 0; i < bits.length; i++) { const a = s.charCodeAt(i) === 49, b = bits[i] === 1; if (a && b) inter++; if (a || b) uni++; }
+  return uni ? inter / uni : 0;
+}
+function matchTemplate(t) {
+  let best = null, bs = 0, second = 0;
+  for (const [name, list] of Object.entries(templates)) for (const e of list) {
+    if (Math.abs(e.a - t.aspect) / e.a > .25) continue;
+    const s = similarity(e.b, t.bits);
+    if (s > bs) { if (best !== name) second = bs; bs = s; best = name; } else if (s > second && name !== best) second = s;
+  }
+  return bs > .8 && bs - second > .05 ? best : null;
 }
 
 // ---------- Region helpers ----------
-const px = r => ({x: r.x*work.width, y: r.y*work.height, w: r.w*work.width, h: r.h*work.height});
+const toPx = r => ({x: r.x*work.width, y: r.y*work.height, w: r.w*work.width, h: r.h*work.height});
 function cellRects() {
-  const b = px(cfg.btns), out = [];
+  const b = toPx(cfg.btns), out = [];
   for (let r = 0; r < cfg.rows; r++) for (let c = 0; c < cfg.cols; c++)
     out.push({x: b.x + b.w*c/cfg.cols, y: b.y + b.h*r/cfg.rows, w: b.w/cfg.cols, h: b.h/cfg.rows});
   return out;
 }
 // Tiny grayscale thumbnail used to notice when a region's content changes.
+const sigCanvas = Object.assign(document.createElement('canvas'), {width: 16, height: 8});
+const sigCtx = sigCanvas.getContext('2d', {willReadFrequently: true});
 function signature(r) {
-  const c = signature.c || (signature.c = Object.assign(document.createElement('canvas'), {width: 12, height: 6}));
-  const x = c.getContext('2d', {willReadFrequently: true});
-  x.drawImage(work, r.x, r.y, Math.max(1, r.w), Math.max(1, r.h), 0, 0, 12, 6);
-  const d = x.getImageData(0, 0, 12, 6).data, s = [];
+  sigCtx.drawImage(work, r.x, r.y, Math.max(1, r.w), Math.max(1, r.h), 0, 0, 16, 8);
+  const d = sigCtx.getImageData(0, 0, 16, 8).data, s = [];
   for (let i = 0; i < d.length; i += 4) s.push((d[i] + d[i+1] + d[i+2]) / 3);
   return s;
 }
 const sigDiff = (a, b) => !a || !b || a.length !== b.length ? 999 : a.reduce((t, v, i) => t + Math.abs(v - b[i]), 0) / a.length;
 
 // ---------- State ----------
-let source = null, stream = null, cells = [], ink = null, answerIdx = -1, ocrBusy = false;
+let source = null, stream = null, cells = [], ink = null, inkHist = [], result = null, answerIdx = -1, ocrBusy = false;
+let cardSig = null;
 function resetCells() { cells = []; answerIdx = -1; }
 const setStatus = t => $('#status').textContent = t;
 
-async function runOcr() {
+async function readCells() {
   if (ocrBusy) return; ocrBusy = true;
   try {
-    const w = await getWorker();
     const rects = cellRects();
     for (let i = 0; i < rects.length; i++) {
       const cell = cells[i];
       if (!cell || !cell.dirty || !cell.stable) continue;
       cell.dirty = false;
-      const sigAtStart = cell.sig;
-      const {data} = await w.recognize(prepCell(rects[i]));
+      const sigAtStart = cell.sig, t = cellText(rects[i]);
+      if (!t) { cell.raw = ''; cell.name = null; continue; }
+      const tpl = matchTemplate(t);
+      if (tpl) { cell.name = tpl; cell.raw = '(จำรูปได้)'; continue; }
+      const w = await getWorker();
+      const {data} = await w.recognize(t.ocr);
       if (cells[i] !== cell) continue;
-      cell.raw = data.text.trim();
-      cell.name = matchName(cell.raw);
+      const m = matchName(data.text);
+      cell.raw = data.text.trim(); cell.name = m.name;
+      if (m.name && m.dist <= .2) addTemplate(m.name, t);
       if (sigDiff(sigAtStart, cell.sig) > 6) cell.dirty = true; // changed while reading: read again
     }
     setStatus('กำลังวิเคราะห์ภาพ');
   } catch (e) { console.error(e); setStatus('OCR ผิดพลาด: ' + e.message); }
   ocrBusy = false;
 }
-$('#reocr').onclick = () => { cells.forEach(c => c && (c.dirty = true)); };
+$('#reocr').onclick = () => cells.forEach(c => { if (c) { c.dirty = true; c.manual = false; } });
 
 function analyse() {
   if (!source) return;
@@ -244,38 +395,66 @@ function analyse() {
   if (work.width !== sw || work.height !== sh) { work.width = sw; work.height = sh; resetCells(); }
   wctx.drawImage(source, 0, 0, sw, sh);
 
-  const c = px(cfg.card);
-  if (c.w > 4 && c.h > 4) ink = detectInk(wctx.getImageData(c.x | 0, c.y | 0, c.w | 0, c.h | 0));
+  // Ink: only re-measure once the card has stopped changing (skips transition frames).
+  const c = toPx(cfg.card);
+  if (c.w > 4 && c.h > 4) {
+    const s = signature(c), stable = sigDiff(s, cardSig) < 3;
+    if (sigDiff(s, cardSig) > 8) { inkHist = []; ink = null; }
+    cardSig = s;
+    if (stable) { const m = detectInk(wctx.getImageData(c.x | 0, c.y | 0, c.w | 0, c.h | 0)); if (m) ink = m; else ink = null; }
+  }
 
   cellRects().forEach((r, i) => {
     const s = signature(r), cell = cells[i];
     if (!cell) { cells[i] = {sig: s, prev: s, stable: false, dirty: true, raw: '', name: null}; return; }
-    const changed = sigDiff(s, cell.sig) > 6;
     cell.stable = sigDiff(s, cell.prev) < 3;   // same as last tick → not mid-animation
     cell.prev = s;
-    if (changed) { cell.sig = s; cell.dirty = true; cell.name = null; cell.raw = ''; }
+    if (sigDiff(s, cell.sig) > 6) { cell.sig = s; cell.dirty = true; cell.manual = false; cell.name = null; cell.raw = ''; }
   });
-  if (cells.some(c => c.dirty && c.stable)) runOcr();
+  if (cells.some(c => c.dirty && c.stable)) readCells();
 
-  // Pick the answer: exact label match first, otherwise the closest OCR text to the ink name.
-  answerIdx = -1;
+  // Classify ink, restricted to the colours actually offered on the buttons when they are known.
+  answerIdx = -1; result = null;
   if (ink) {
-    answerIdx = cells.findIndex(c => c.name === ink.name);
+    const offered = [...new Set(cells.map(c => c.name).filter(Boolean))];
+    const r = classify(ink.lab, offered.length >= Math.ceil(cells.length / 2) ? offered : null);
+    inkHist.push(r.name); if (inkHist.length > 5) inkHist.shift();
+    // Majority vote over the last few frames for stability.
+    const counts = {}; inkHist.forEach(n => counts[n] = (counts[n] || 0) + 1);
+    const name = Object.entries(counts).sort((a, b) => b[1] - a[1])[0][0];
+    result = {name, dist: r.dist, margin: r.margin, unsure: r.dist > 20 || r.margin < 3};
+    answerIdx = cells.findIndex(c => c.name === name);
     if (answerIdx < 0) {
       let bd = .65;
-      cells.forEach((c, i) => { const d = nameDist(c.raw, ink.name); if (d < bd) { bd = d; answerIdx = i; } });
+      cells.forEach((c, i) => { const d = nameDist(c.raw, name); if (d < bd) { bd = d; answerIdx = i; } });
     }
   }
   renderPanel();
 }
 
+let lastPanel = '';
 function renderPanel() {
-  $('#inkName').textContent = ink ? ink.name : '-';
+  $('#inkName').textContent = result ? result.name : '-';
+  $('#inkInfo').textContent = ink ? `RGB ${ink.rgb.join(',')} · ΔE ${result.dist.toFixed(1)}${result.unsure ? ' · ไม่แน่ใจ' : ''}` : '';
   $('#sw').style.background = ink ? `rgb(${ink.rgb})` : 'transparent';
-  $('#answer').textContent = answerIdx >= 0 ? `✅ สี${ink.name}` : (ink ? 'กำลังหาปุ่ม...' : '-');
+  const a = $('#answer');
+  a.textContent = answerIdx >= 0 ? `${result.unsure ? '🤔' : '✅'} สี${result.name}` : (ink ? 'กำลังหาปุ่ม...' : '-');
+  a.classList.toggle('unsure', !!(result && result.unsure));
+  // Only rebuild the label editors when something changed, so an open dropdown is not destroyed.
+  const key = cells.map(c => c.name + '|' + c.raw).join(';') + '#' + answerIdx;
+  if (key === lastPanel || document.activeElement?.tagName === 'SELECT') return;
+  lastPanel = key;
+  const opts = n => ['<option value="">?</option>', ...NAMES.map(x => `<option value="${x}"${x === n ? ' selected' : ''}>สี${x}</option>`)].join('');
   $('#labels').innerHTML = cells.map((c, i) =>
-    `<div class="${i === answerIdx ? 'hit' : ''}">${c.name ? 'สี' + c.name : '?'}<small>${(c.raw || '…').replace(/[<>&]/g, '')}</small></div>`).join('');
+    `<div class="${i === answerIdx ? 'hit' : ''}"><select data-i="${i}">${opts(c.name)}</select><small>${(c.raw || '…').replace(/[<>&]/g, '')}</small></div>`).join('');
 }
+// Manual label fix: also saved as a template so the same label is recognised next time.
+$('#labels').onchange = e => {
+  const i = +e.target.dataset.i, cell = cells[i]; if (!cell) return;
+  cell.name = e.target.value || null; cell.raw = '(แก้เอง)'; cell.manual = true;
+  if (cell.name) addTemplate(cell.name, cellText(cellRects()[i]));
+  e.target.blur(); lastPanel = '';
+};
 
 // ---------- Drawing ----------
 let drag = null, setMode = null;
@@ -285,16 +464,16 @@ function draw() {
   if (view.width !== work.width || view.height !== work.height) { view.width = work.width; view.height = work.height; }
   vctx.drawImage(source, 0, 0, view.width, view.height);
   const lw = Math.max(2, view.width / 250);
-  const c = px(cfg.card);
+  const c = toPx(cfg.card);
   vctx.setLineDash([lw*3, lw*2]); vctx.lineWidth = lw; vctx.strokeStyle = '#ffd84a';
   vctx.strokeRect(c.x, c.y, c.w, c.h);
   vctx.setLineDash([]); vctx.strokeStyle = 'rgba(255,255,255,.35)';
   const rects = cellRects();
   rects.forEach(r => vctx.strokeRect(r.x, r.y, r.w, r.h));
   if (answerIdx >= 0 && rects[answerIdx]) {
-    const r = rects[answerIdx];
-    vctx.lineWidth = lw*3; vctx.strokeStyle = '#22e33a';
-    vctx.shadowColor = '#22e33a'; vctx.shadowBlur = lw*4;
+    const r = rects[answerIdx], col = result && result.unsure ? '#ffd84a' : '#22e33a';
+    vctx.lineWidth = lw*3; vctx.strokeStyle = col;
+    vctx.shadowColor = col; vctx.shadowBlur = lw*4;
     vctx.strokeRect(r.x + lw, r.y + lw, r.w - lw*2, r.h - lw*2);
     vctx.shadowBlur = 0;
   }
@@ -322,7 +501,7 @@ view.addEventListener('pointerup', () => {
   drag = null;
   if (r.w < .02 || r.h < .01) return;
   cfg[setMode] = r; saveCfg();
-  if (setMode === 'btns') resetCells();
+  if (setMode === 'btns') resetCells(); else { cardSig = null; inkHist = []; }
   setModeTo(setMode);
   setStatus('บันทึกกรอบแล้ว');
 });
@@ -331,8 +510,8 @@ view.addEventListener('pointerup', () => {
 let timer = null;
 function start(src) {
   source = src; $('#empty').style.display = 'none';
-  resetCells(); clearInterval(timer);
-  timer = setInterval(analyse, 150); analyse();
+  resetCells(); cardSig = null; inkHist = []; clearInterval(timer);
+  timer = setInterval(analyse, 120); analyse();
   getWorker().catch(e => setStatus('โหลด OCR ไม่ได้: ' + e.message));
 }
 $('#share').onclick = async () => {
